@@ -1,0 +1,1 @@
+window.APP_CONFIG = { GAS_URL: 'https://script.google.com/macros/s/AKfycbynMPV_rAWQuF2b2Cw2_sdiWEhjS2cTTDKKlHqF_2VrBW8DIhlCfCkPwUYPOpS7wSr7/exec', TIMEOUT_MS: 30000 };
