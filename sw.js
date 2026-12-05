@@ -1,7 +1,7 @@
 /* MANDAR KONVEKSI — service worker
    Cangkang aplikasi disimpan agar terbuka instan; data selalu dari server (Apps Script tidak pernah di-cache).
    NAIKKAN VERSI setiap rilis agar pengguna melihat "Versi baru tersedia — muat ulang". */
-var VERSI = 'mandar-v1.0.0';
+var VERSI = 'mandar-v1.1.2';
 var CANGKANG = ['./', './index.html', './manifest.webmanifest', './css/style.css', './fonts/ikon.woff2', './js/config.js', './js/vendor/qrcode.js', './js/vendor/chart.umd.min.js',
   './js/app.js', './js/struk.js', './js/beranda.js', './js/pesanan.js', './js/stok.js', './js/produksi.js', './js/keuangan.js', './js/laporan.js', './js/pengaturan.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];

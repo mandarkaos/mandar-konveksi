@@ -11,6 +11,7 @@
     ['produksi', 'Produksi & Cacat', 'laporan_stok', 'precision_manufacturing'], ['pengeluaran', 'Pengeluaran', 'laporan_keuangan', 'north_east'], ['aruskas', 'Arus Kas', 'laporan_keuangan', 'account_balance_wallet'],
     ['labarugi', 'Laba Rugi', 'laporan_keuangan', 'monitoring'], ['gaji', 'Penggajian', 'laporan_keuangan', 'payments'], ['tren', 'Tren 12 Bulan', 'laporan_keuangan', 'trending_up']];
   var R = { jenis: null, dari: null, sampai: null, preset: 'bulan', data: null };
+  MK.saatGantiPengguna.push(function () { R = { jenis: null, dari: null, sampai: null, preset: 'bulan', data: null }; });
 
   function rentang(p) {
     var d = new Date(), a, z = MK.hariIni();
@@ -35,7 +36,7 @@
     }
     h += '<div id="lapIsi" style="margin-top:12px">' + MK.skeleton(4) + '</div>';
     MK.isi(h);
-    MK.api('laporan.data', { jenis: R.jenis, dari: R.dari, sampai: R.sampai }).then(function (d) {
+    MK.swr('laporan.data', { jenis: R.jenis, dari: R.dari, sampai: R.sampai }, function (d) {
       if (!MK.masihDi(ctx)) return;
       R.data = d;
       gambar(d);
@@ -54,7 +55,7 @@
     h += '<div class="grid3" style="margin-top:12px">' + d.ringkas.map(function (r) { return '<div class="kpi"><small>' + esc(r.l) + '</small><b title="' + esc(fmt(r.v, r.f)) + '">' + (r.f === 'rp' && Math.abs(r.v) >= 1e6 ? MK.rpS(r.v) : fmt(r.v, r.f)) + '</b></div>'; }).join('') + '</div>';
     if (d.grafik && d.grafik.label.length) h += '<div class="kartu" style="margin-top:12px"><div class="grafik tinggi"><canvas id="grafikLap" aria-label="Grafik ' + esc(d.judul) + '"></canvas></div></div>';
     d.tabel.forEach(function (t) {
-      h += '<section class="bagian"><h3 style="margin-bottom:8px">' + esc(t.judul) + ' <span class="muted kecil">(' + t.baris.length + ')</span></h3>' + (t.baris.length ? '<div class="kartu" style="padding:4px"><div class="tabel-wrap" style="max-height:520px"><table class="tabel"><thead><tr>' + t.kolom.map(function (k, i) { return '<th class="' + (['rp', 'n', '%'].indexOf(t.f[i]) > -1 ? 'n' : '') + '">' + esc(k) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      h += '<section class="bagian"><h3 style="margin-bottom:8px">' + esc(t.judul) + ' <span class="muted kecil">(' + t.baris.length + ')</span></h3>' + (t.baris.length ? '<div class="kartu" style="padding:4px"><div class="tabel-wrap" style="max-height:520px"><table class="tabel lengket"><thead><tr>' + t.kolom.map(function (k, i) { return '<th class="' + (['rp', 'n', '%'].indexOf(t.f[i]) > -1 ? 'n' : '') + '">' + esc(k) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         t.baris.map(function (r) { var tebal = /^(LABA|TOTAL)/.test(String(r[0])); return '<tr' + (tebal ? ' style="font-weight:700"' : '') + '>' + r.map(function (v, i) { return '<td class="' + (['rp', 'n', '%'].indexOf(t.f[i]) > -1 ? 'n' : '') + (typeof v === 'number' && v < 0 && t.f[i] === 'rp' ? ' bad-t' : '') + '">' + fmt(v, t.f[i]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>' : '<p class="muted">Tidak ada data pada rentang ini.</p>') + '</section>';
     });
     if (d.catatan) h += '<p class="kecil muted" style="margin-top:12px">' + ic('info', 'sm') + ' ' + esc(d.catatan) + '</p>';

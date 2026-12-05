@@ -532,18 +532,24 @@
   MK.a.cetakBayar = function (el) { MK.ambilDetail(el.getAttribute('data-no')).then(function (d) { MK.cetak.struk('BAYAR', d, el.getAttribute('data-id')); }); };
   MK.a.cetakNotaA5 = function (el) { MK.ambilDetail(el.getAttribute('data-no')).then(function (d) { MK.cetak.cetakHTML(MK.cetak.notaHTML(d)); }); };
   MK.a.notaPdf = function (el) {
-    MK.ambilDetail(el.getAttribute('data-no')).then(function (d) {
-      MK.sibuk(el, MK.api('pesanan.nota', { no: d.no, html: MK.cetak.notaHTML(d) })).then(function (r) {
-        d.nota = r.url;
-        MK.konfirmasi('Nota PDF tersimpan', 'Nota tersimpan di folder NOTA Google Drive.', { ok: 'Buka PDF', batal: 'Tutup' }).then(function (y) { if (y) window.open(r.url, '_blank', 'noopener'); });
-        if (MK.ruteKini && MK.ruteKini.pola === 'pesanan/:no') MK.render(true);
-      });
+    var no = el.getAttribute('data-no'), diDetail = function () { return MK.ruteKini && MK.ruteKini.pola === 'pesanan/:no'; };
+    /* PDF selalu disusun dari data terbaru; server menolak bila pesanan berubah lagi selagi dikirim */
+    var kerja = MK.api('pesanan.detail', { no: no }).then(function (d) {
+      MK.detailPesanan[d.no] = d;
+      return MK.api('pesanan.nota', { no: d.no, html: MK.cetak.notaHTML(d), sidik: d.sidikNota }).then(function (r) { d.nota = r.url; d.notaBasi = false; return r; });
+    });
+    MK.sibuk(el, kerja).then(function (r) {
+      MK.konfirmasi('Nota PDF tersimpan', 'Nota tersimpan di folder NOTA Google Drive.', { ok: 'Buka PDF', batal: 'Tutup' }).then(function (y) { if (y) window.open(r.url, '_blank', 'noopener'); });
+      if (diDetail()) MK.render(true);
+    }, function (e) {
+      if (e.kode === 'VERSI' && diDetail()) { delete MK.detailPesanan[no]; MK.render(); }
+      throw e;
     });
   };
   MK.a.kirimWaNota = function (el) {
     MK.ambilDetail(el.getAttribute('data-no')).then(function (d) {
       if (!d.pelanggan.hp) return MK.toast('Pelanggan belum memiliki nomor HP.', 'warn');
-      var sb = MK.statusBayar(d.total, d.dibayar, d.sisa), pcs = d.items.reduce(function (s, it) { return s + it.qty; }, 0);
+      var sb = MK.statusBayar(d.total, d.dibayar, d.sisa, d.status), pcs = d.items.reduce(function (s, it) { return s + it.qty; }, 0);
       var teks = 'Halo ' + d.pelanggan.nama + ',\nBerikut nota pesanan Anda di *' + MK.set('NAMA_USAHA', 'MANDAR KONVEKSI') + '*:\n\nNo: *' + d.no + '*\nTanggal: ' + MK.tgl(d.tgl) + (d.deadline ? '\nPerkiraan selesai: ' + MK.tgl(d.deadline) : '') +
         '\nJumlah: ' + pcs + ' pcs\nTotal: *' + MK.rp(d.total) + '*\nDibayar: ' + MK.rp(d.dibayar) + '\nSisa: *' + MK.rp(d.sisa) + '* (' + sb[1] + ')\nStatus: ' + MK.labelStatus(d.status) +
         (MK.set('REKENING') && d.sisa > 0 ? '\n\nPembayaran ke:\n' + MK.set('REKENING') : '') + (d.nota ? '\n\nNota PDF: ' + d.nota : '') + (d.kode ? '\nCek keaslian & rincian: ' + MK.urlVerifikasi(d) : '') + '\n\n' + MK.set('PENUTUP', 'Terima kasih!');

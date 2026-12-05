@@ -28,7 +28,7 @@
       var t = MK.totalJenis(x.k);
       return '<button class="kartu-jenis ' + (x.k === k ? 'aktif' : '') + '" data-a="pilihJenisStok" data-k="' + x.k + '"><span class="gelembung">' + ic('checkroom') + '</span><span class="t"><b>' + esc(x.n) + '</b><small>' + MK.ang(t.t) + ' tersedia · ' + MK.ang(t.f) + ' fisik</small></span></button>';
     }).join('') + '</div>';
-    h += '<div class="form-grid" style="margin-top:12px"><div class="isian"><label for="selJenis">Jenis kaos</label><select class="inp" id="selJenis" data-ch="selJenisStok">' + MK.pilihJenisHTML(k) + '</select></div>' +
+    h += '<div class="form-grid tunggal-hp" style="margin-top:12px"><div class="isian"><label for="selJenis">Jenis kaos</label><select class="inp" id="selJenis" data-ch="selJenisStok">' + MK.pilihJenisHTML(k) + '</select></div>' +
       '<div class="isian"><label for="cariW">Cari warna</label><label class="cari" style="height:48px">' + ic('search') + '<input id="cariW" placeholder="cth: 12 Navy" value="' + esc(V.q) + '" data-in="cariWarnaStok"></label></div></div>';
     h += '<div class="segmen" style="margin-top:12px">' + [['t', 'Tersedia'], ['f', 'Fisik'], ['c', 'Dicadangkan']].map(function (m) { return '<button data-a="modeStok" data-m="' + m[0] + '" class="' + (V.mode === m[0] ? 'aktif' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>';
     h += '<div class="chips" style="margin-top:10px">' + [['ada', 'Ada stok', ''], ['semua', 'Semua warna', ''], ['tipis', 'Menipis', 'var(--warn)'], ['habis', 'Habis', 'var(--bad)']].map(function (f) { return '<button class="chip kecil ' + (V.filter === f[0] ? 'aktif' : '') + '" data-a="filterStok" data-f="' + f[0] + '">' + (f[2] ? '<span class="dot" style="background:' + f[2] + '"></span>' : '') + f[1] + '</button>'; }).join('') + '</div>';
@@ -132,13 +132,14 @@
 
   /* ---------- Input massal: opname / koreksi di matriks ---------- */
   var IN = null;
+  MK.saatGantiPengguna.push(function () { V = { kode: null, mode: 't', filter: null, q: '' }; IN = null; RS = { kode: '', hari: 30, data: null, pilih: {} }; RW = { kode: '', jenis: '', q: '' }; });
   MK.rute('stok/input/:mode', function (p) {
     var opn = p.mode === 'opname', k = kodeAwal();
     if (opn && !MK.izin('stok_opname', 'usul')) return MK.isi('<div class="kosong-state">' + ic('lock') + '<p>Tidak ada izin opname.</p></div>');
     if (!opn && !MK.izin('stok', 'penuh')) return MK.isi('<div class="kosong-state">' + ic('lock') + '<p>Tidak ada izin koreksi stok.</p></div>');
     if (!IN || IN.mode !== p.mode || IN.kode !== k) IN = { mode: p.mode, kode: k, nilai: {}, jenis: 'KOREKSI', tanda: 1, alasan: '', semua: !opn || !adaStokJenis(k) };
     gambarInput();
-  }, { judul: function (p) { return p.mode === 'opname' ? 'Opname Stok' : 'Koreksi / Retur'; }, nav: 'stok', segar: false });
+  }, { judul: function (p) { return p.mode === 'opname' ? 'Opname Stok' : 'Koreksi / Retur'; }, nav: 'stok', segar: false, isian: true });
 
   function warnaInput() {
     var j = MK.jenis(IN.kode);
@@ -147,9 +148,9 @@
   function gambarInput() {
     var opn = IN.mode === 'opname', j = MK.jenis(IN.kode);
     var h = '<div class="banner" style="margin-top:12px">' + ic(opn ? 'fact_check' : 'swap_vert') + '<span class="tumbuh kecil">' + (opn ? 'Hitung fisik di gudang, ketik jumlahnya di sel. Sel kosong = tidak dihitung (tidak berubah). Angka abu-abu = stok fisik di sistem.' + (MK.izin('stok_opname', 'penuh') ? '' : ' <b>Hasil dikirim sebagai usulan ke Pemilik.</b>') : 'Ketik jumlah yang ditambah/dikurangi per sel. Semua perubahan tercatat di buku mutasi dengan alasan.') + '</span></div>';
-    h += '<div class="form-grid" style="margin-top:12px"><div class="isian"><label>Jenis kaos</label><select class="inp" data-ch="inJenis">' + MK.pilihJenisHTML(IN.kode) + '</select></div>' +
+    h += '<div class="form-grid tunggal-hp" style="margin-top:12px"><div class="isian"><label>Jenis kaos</label><select class="inp" data-ch="inJenis">' + MK.pilihJenisHTML(IN.kode) + '</select></div>' +
       '<div class="isian"><label>Tampilkan</label><select class="inp" data-ch="inSemua"><option value="0"' + (IN.semua ? '' : ' selected') + '>Warna yang ada stok</option><option value="1"' + (IN.semua ? ' selected' : '') + '>Semua warna aktif</option></select></div></div>';
-    if (!opn) h += '<div class="segmen" style="margin-top:12px">' + [['KOREKSI', 1, 'Tambah (+)'], ['KOREKSI', -1, 'Kurangi (−)'], ['RETUR', 1, 'Retur masuk'], ['CACAT', -1, 'Cacat/rusak']].map(function (x) { return '<button data-a="inTipe" data-j="' + x[0] + '" data-t="' + x[1] + '" class="' + (IN.jenis === x[0] && IN.tanda === x[1] ? 'aktif' : '') + '">' + x[2] + '</button>'; }).join('') + '</div>';
+    if (!opn) h += '<div class="segmen empat" style="margin-top:12px">' + [['KOREKSI', 1, 'Tambah (+)'], ['KOREKSI', -1, 'Kurangi (−)'], ['RETUR', 1, 'Retur masuk'], ['CACAT', -1, 'Cacat/rusak']].map(function (x) { return '<button data-a="inTipe" data-j="' + x[0] + '" data-t="' + x[1] + '" class="' + (IN.jenis === x[0] && IN.tanda === x[1] ? 'aktif' : '') + '">' + x[2] + '</button>'; }).join('') + '</div>';
     var warna = warnaInput();
     h += '<div class="kartu" style="margin-top:12px;padding:8px 4px">' + (warna.length ? MK.matriksInputHTML({
       kode: IN.kode, warna: warna, nilai: IN.nilai, id: 'in', onIn: 'inSel',
@@ -210,10 +211,10 @@
   MK.rute('stok/restock', function (p, ctx) {
     var q = MK.qs();
     if (q.j !== undefined && !ctx.segar) RS.kode = q.j;
-    var h = '<div class="form-grid" style="margin-top:12px"><div class="isian"><label>Jenis</label><select class="inp" data-ch="rsJenis">' + MK.pilihJenisHTML(RS.kode, { kosong: 'Semua jenis aktif' }) + '</select></div>' +
+    var h = '<div class="form-grid tunggal-hp" style="margin-top:12px"><div class="isian"><label>Jenis</label><select class="inp" data-ch="rsJenis">' + MK.pilihJenisHTML(RS.kode, { kosong: 'Semua jenis aktif' }) + '</select></div>' +
       '<div class="isian"><label>Rentang analisis</label><select class="inp" data-ch="rsHari">' + [14, 30, 60, 90].map(function (n) { return '<option value="' + n + '"' + (RS.hari === n ? ' selected' : '') + '>' + n + ' hari terakhir</option>'; }).join('') + '</select></div></div><div id="rsIsi" style="margin-top:12px">' + MK.skeleton(3) + '</div>';
     MK.isi(h);
-    MK.api('stok.analisis', { kode: RS.kode, hari: RS.hari }).then(function (d) {
+    MK.swr('stok.analisis', { kode: RS.kode, hari: RS.hari }, function (d) {
       if (!MK.masihDi(ctx)) return;
       RS.data = d; RS.pilih = {};
       d.baris.forEach(function (r) { if (r.rekomendasi > 0) RS.pilih[r.sku] = r.rekomendasi; });
@@ -222,25 +223,28 @@
   }, { judul: 'Restock & Analisis', nav: 'stok', izin: 'stok' });
   function gambarRestock() {
     var d = RS.data, box = $('#rsIsi'); if (!box) return;
-    var n = Object.keys(RS.pilih).length, pcs = Object.keys(RS.pilih).reduce(function (s, k) { return s + (RS.pilih[k] || 0); }, 0);
+    var n = Object.keys(RS.pilih).length, pcs = totalRs();
     var h = '<div class="kartu navy"><div class="fleks"><span class="gelembung" style="width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.15);display:grid;place-items:center">' + ic('query_stats') + '</span><div class="tumbuh"><h3>Rekomendasi produksi</h3><p style="color:#C9D8F6" class="kecil">Kebutuhan pesanan + target stok ' + d.targetHari + ' hari penjualan (laju ' + d.hari + ' hari) − tersedia − dalam produksi.</p></div><b style="font-size:22px">' + MK.ang(d.totalRekomendasi) + ' pcs</b></div></div>';
     if (!d.baris.length) h += '<div class="kosong-state">' + ic('query_stats') + '<p>Belum ada data penjualan atau stok untuk dianalisis.</p></div>';
     else {
-      h += '<div class="tabel-wrap kartu" style="margin-top:12px;padding:4px"><table class="tabel"><thead><tr><th></th><th>SKU</th><th class="n">Terjual</th><th class="n">/hari</th><th class="n">Tersedia</th><th class="n">Kurang pesanan</th><th class="n">Diproduksi</th><th class="n">Rekomendasi</th></tr></thead><tbody>' +
+      h += '<div class="tabel-wrap kartu" style="margin-top:12px;padding:4px"><table class="tabel"><thead><tr><th></th><th>SKU</th><th class="n hp-sembunyi">Terjual</th><th class="n hp-sembunyi">/hari</th><th class="n hp-sembunyi">Tersedia</th><th class="n hp-sembunyi">Kurang pesanan</th><th class="n hp-sembunyi">Diproduksi</th><th class="n">Produksi</th></tr></thead><tbody>' +
         d.baris.map(function (r) {
           var on = RS.pilih[r.sku] !== undefined;
-          return '<tr><td><input type="checkbox" data-ch="rsPilih" data-sku="' + r.sku + '"' + (on ? ' checked' : '') + ' aria-label="Pilih ' + esc(r.sku) + '" style="width:20px;height:20px;accent-color:var(--navy)"></td><td><div class="warna-lbl" style="max-width:none"><span class="dot" style="background:' + esc(r.hex) + '"></span><span><b>' + esc(r.warna) + ' · ' + esc(r.ukuran) + '</b><br><span class="kecil muted">' + esc(r.jenis) + (r.habisHari !== null ? ' · habis ±' + r.habisHari + ' hari' : '') + '</span></span></div></td>' +
-            '<td class="n">' + r.laku + '</td><td class="n">' + r.laju + '</td><td class="n ' + (r.tersedia <= 0 ? 'bad-t' : r.tersedia <= r.min ? 'warn-t' : '') + '">' + r.tersedia + '</td><td class="n ' + (r.butuh ? 'bad-t tebal' : '') + '">' + r.butuh + '</td><td class="n">' + r.produksi + '</td>' +
-            '<td class="n"><input class="inp" style="width:84px;text-align:right" inputmode="numeric" data-in="rsQty" data-sku="' + r.sku + '" value="' + (on ? RS.pilih[r.sku] : r.rekomendasi) + '"></td></tr>';
+          return '<tr><td><input type="checkbox" data-ch="rsPilih" data-sku="' + r.sku + '"' + (on ? ' checked' : '') + ' aria-label="Pilih ' + esc(r.sku) + '" style="width:20px;height:20px;accent-color:var(--navy)"></td><td><div class="warna-lbl" style="max-width:none"><span class="dot" style="background:' + esc(r.hex) + '"></span><span><b>' + esc(r.warna) + ' · ' + esc(r.ukuran) + '</b><br><span class="kecil muted">' + esc(r.jenis) + (r.habisHari !== null ? ' · habis ±' + r.habisHari + ' hari' : '') + '</span></span></div><span class="hp-saja kecil muted">Tersedia ' + r.tersedia + ' · kurang pesanan ' + r.butuh + ' · terjual ' + r.laku + ' · diproduksi ' + r.produksi + '</span></td>' +
+            '<td class="n hp-sembunyi">' + r.laku + '</td><td class="n hp-sembunyi">' + r.laju + '</td><td class="n hp-sembunyi ' + (r.tersedia <= 0 ? 'bad-t' : r.tersedia <= r.min ? 'warn-t' : '') + '">' + r.tersedia + '</td><td class="n hp-sembunyi ' + (r.butuh ? 'bad-t tebal' : '') + '">' + r.butuh + '</td><td class="n hp-sembunyi">' + r.produksi + '</td>' +
+            '<td class="n"><input class="inp" style="width:76px;text-align:right" inputmode="numeric" aria-label="Jumlah produksi ' + esc(r.sku) + '" data-in="rsQty" data-sku="' + r.sku + '" value="' + (on ? RS.pilih[r.sku] : r.rekomendasi) + '"></td></tr>';
         }).join('') + '</tbody></table></div>';
     }
-    if (MK.izin('produksi', 'penuh')) h += '<div class="ringkas-bawah"><div class="angka3"><div><small>SKU dipilih</small><b>' + n + '</b></div><div><small>Total produksi</small><b>' + MK.ang(pcs) + ' pcs</b></div><div></div></div><button class="btn" data-a="rsBuatBatch"' + (n ? '' : ' disabled') + '>' + ic('precision_manufacturing') + ' Buat batch dari pilihan</button></div>';
+    if (MK.izin('produksi', 'penuh')) h += '<div class="ringkas-bawah"><div class="rb"><div class="tumbuh" style="min-width:0"><small><span id="rsN">' + n + '</span> SKU dipilih</small><b id="rsPcs">' + MK.ang(pcs) + ' pcs</b></div><button class="btn" data-a="rsBuatBatch"' + (n ? '' : ' disabled') + '>' + ic('precision_manufacturing') + ' Buat batch</button></div></div>';
     box.innerHTML = h;
   }
   MK.a.rsJenis = function (el) { RS.kode = el.value; history.replaceState(null, '', '#/stok/restock?j=' + RS.kode); MK.render(true); };
   MK.a.rsHari = function (el) { RS.hari = Number(el.value); MK.render(true); };
-  MK.a.rsPilih = function (el) { var sku = el.getAttribute('data-sku'); if (el.checked) { var i = $('[data-in="rsQty"][data-sku="' + sku + '"]'); RS.pilih[sku] = Number(i.value) || 1; } else delete RS.pilih[sku]; gambarRestock(); };
-  MK.a.rsQty = MK.debounce(function (el) { var sku = el.getAttribute('data-sku'), v = MK.angkaDari(el.value); if (v > 0) RS.pilih[sku] = v; else delete RS.pilih[sku]; var c = $('[data-ch="rsPilih"][data-sku="' + sku + '"]'); if (c) c.checked = v > 0; var b = $('.ringkas-bawah b'); if (b) gambarRestock(); }, 500);
+  function totalRs() { return Object.keys(RS.pilih).reduce(function (s, k) { return s + (RS.pilih[k] || 0); }, 0); }
+  /* hanya ringkasan yang diperbarui, sehingga isian yang sedang diketik tidak kehilangan fokus */
+  function ringkasRs() { var n = Object.keys(RS.pilih).length, a = $('#rsN'), b = $('#rsPcs'), t = $('[data-a="rsBuatBatch"]'); if (a) a.textContent = n; if (b) b.textContent = MK.ang(totalRs()) + ' pcs'; if (t) t.disabled = !n; }
+  MK.a.rsPilih = function (el) { var sku = el.getAttribute('data-sku'); if (el.checked) { var i = $('[data-in="rsQty"][data-sku="' + sku + '"]'); RS.pilih[sku] = Number(i.value) || 1; i.value = RS.pilih[sku]; } else delete RS.pilih[sku]; ringkasRs(); };
+  MK.a.rsQty = function (el) { var v = el.value.replace(/\D/g, '').slice(0, 6); if (v !== el.value) el.value = v; var sku = el.getAttribute('data-sku'), n = Number(v) || 0; if (n > 0) RS.pilih[sku] = n; else delete RS.pilih[sku]; var c = $('[data-ch="rsPilih"][data-sku="' + sku + '"]'); if (c) c.checked = n > 0; ringkasRs(); };
   MK.a.rsBuatBatch = function () {
     var items = Object.keys(RS.pilih).map(function (sku) { return { sku: sku, target: RS.pilih[sku] }; });
     MK.simpan.set('mk_batch_awal', items);
@@ -253,14 +257,14 @@
     var q = MK.qs();
     if (q.j !== undefined && !ctx.segar) RW.kode = q.j;
     var JN = ['', 'PRODUKSI_MASUK', 'CADANG', 'LEPAS_CADANG', 'KELUAR_KIRIM', 'CACAT', 'OPNAME', 'KOREKSI', 'RETUR'];
-    MK.isi('<div class="form-grid" style="margin-top:12px"><div class="isian"><label>Jenis kaos</label><select class="inp" data-ch="rwJenis">' + MK.pilihJenisHTML(RW.kode, { kosong: 'Semua jenis' }) + '</select></div>' +
+    MK.isi('<div class="form-grid tunggal-hp" style="margin-top:12px"><div class="isian"><label>Jenis kaos</label><select class="inp" data-ch="rwJenis">' + MK.pilihJenisHTML(RW.kode, { kosong: 'Semua jenis' }) + '</select></div>' +
       '<div class="isian"><label>Tipe mutasi</label><select class="inp" data-ch="rwTipe">' + JN.map(function (j) { return '<option value="' + j + '"' + (RW.jenis === j ? ' selected' : '') + '>' + (j ? j.replace(/_/g, ' ') : 'Semua tipe') + '</option>'; }).join('') + '</select></div>' +
       '<div class="isian lebar"><label>No. referensi (pesanan/batch)</label><input class="inp" data-ch="rwRef" value="' + esc(RW.q) + '" placeholder="mis. MK-2611-0007 atau B-2611-001"></div></div><div id="rwIsi" style="margin-top:12px">' + MK.skeleton(4) + '</div>');
-    MK.api('stok.riwayat', { kode: RW.kode, jenis: RW.jenis, ref: RW.q, batas: 300 }).then(function (rows) {
+    MK.swr('stok.riwayat', { kode: RW.kode, jenis: RW.jenis, ref: RW.q, batas: 300 }, function (rows) {
       if (!MK.masihDi(ctx)) return;
-      $('#rwIsi').innerHTML = rows.length ? '<div class="kartu" style="padding:4px"><div class="tabel-wrap"><table class="tabel"><thead><tr><th>Waktu</th><th>SKU</th><th>Mutasi</th><th class="n">Qty</th><th>Referensi</th><th>Oleh</th></tr></thead><tbody>' + rows.map(function (r) {
-        var n = MK.namaSku(r[2]);
-        return '<tr><td class="nowrap">' + MK.tglJam(r[1]) + '</td><td><div class="warna-lbl" style="max-width:none"><span class="dot" style="background:' + esc(n.hex) + '"></span><span>' + esc(r[2]) + '</span></div></td><td>' + esc(r[3].replace(/_/g, ' ')) + (r[6] ? '<br><span class="kecil muted">' + esc(r[6]) + '</span>' : '') + '</td><td class="n tebal ' + (r[4] < 0 ? 'bad-t' : 'ok-t') + '">' + (r[4] > 0 ? '+' : '') + r[4] + '</td><td class="kecil">' + (/^MK-/.test(r[5]) ? '<a href="#/pesanan/' + encodeURIComponent(r[5]) + '">' + esc(r[5]) + '</a>' : esc(r[5])) + '</td><td class="kecil">' + esc(r[7]) + '</td></tr>';
+      $('#rwIsi').innerHTML = rows.length ? '<div class="kartu" style="padding:4px"><div class="tabel-wrap"><table class="tabel"><thead><tr><th class="hp-sembunyi">Waktu</th><th>SKU</th><th>Mutasi</th><th class="n">Qty</th><th class="hp-sembunyi">Referensi</th><th class="hp-sembunyi">Oleh</th></tr></thead><tbody>' + rows.map(function (r) {
+        var n = MK.namaSku(r[2]), ref = /^MK-/.test(r[5]) ? '<a href="#/pesanan/' + encodeURIComponent(r[5]) + '">' + esc(r[5]) + '</a>' : esc(r[5]);
+        return '<tr><td class="nowrap hp-sembunyi">' + MK.tglJam(r[1]) + '</td><td><div class="warna-lbl" style="max-width:none"><span class="dot" style="background:' + esc(n.hex) + '"></span><span>' + esc(r[2]) + '</span></div><span class="hp-saja kecil muted">' + MK.tglJam(r[1]) + '</span></td><td>' + esc(r[3].replace(/_/g, ' ')) + (r[6] ? '<br><span class="kecil muted">' + esc(r[6]) + '</span>' : '') + '<span class="hp-saja kecil muted">' + (ref ? ref + ' · ' : '') + esc(r[7]) + '</span></td><td class="n tebal ' + (r[4] < 0 ? 'bad-t' : 'ok-t') + '">' + (r[4] > 0 ? '+' : '') + r[4] + '</td><td class="kecil hp-sembunyi">' + ref + '</td><td class="kecil hp-sembunyi">' + esc(r[7]) + '</td></tr>';
       }).join('') + '</tbody></table></div></div><p class="kecil muted" style="margin-top:8px">Menampilkan ' + rows.length + ' mutasi terbaru.</p>' : '<div class="kosong-state">' + ic('history') + '<p>Belum ada mutasi.</p></div>';
     });
   }, { judul: 'Riwayat Mutasi', nav: 'stok', izin: 'stok' });
@@ -274,8 +278,9 @@
     MK.api('stok.rekonsiliasi', { perbaiki: !!perbaiki }, { diam: true }).then(function (r) {
       var h = '<div class="banner ' + (r.cocok || r.diperbaiki ? 'ok' : 'warn') + '">' + ic(r.cocok || r.diperbaiki ? 'verified' : 'warning') + '<span class="tumbuh"><b>' + (r.diperbaiki ? r.beda.length + ' saldo diperbaiki' : r.cocok ? 'Semua cocok' : r.beda.length + ' SKU tidak cocok') + '</b><span class="kecil">' + r.dicek + ' SKU diperiksa.</span></span></div>';
       if (!r.cocok && !r.diperbaiki) {
-        h += '<div class="tabel-wrap" style="margin-top:12px"><table class="tabel"><tr><th>SKU</th><th class="n">Saldo F/C</th><th class="n">Buku F/C</th></tr>' + r.beda.slice(0, 50).map(function (x) { return '<tr><td>' + esc(x.sku) + '</td><td class="n">' + x.saldo[0] + ' / ' + x.saldo[1] + '</td><td class="n">' + x.buku[0] + ' / ' + x.buku[1] + '</td></tr>'; }).join('') + '</table></div>';
-        if (MK.pemilik()) h += '<button class="btn penuh" style="margin-top:12px" data-perbaiki>' + ic('build') + ' Perbaiki saldo sesuai buku mutasi</button>';
+        h += '<p class="kecil muted" style="margin-top:12px">F = fisik, C = dicadangkan. "Pesanan" = jumlah yang seharusnya dicadangkan untuk pesanan aktif.</p>' +
+          '<div class="tabel-wrap" style="margin-top:8px"><table class="tabel"><tr><th>SKU &amp; masalah</th><th class="n">Saldo F/C</th><th class="n">Buku F/C</th><th class="n">Pesanan</th></tr>' + r.beda.slice(0, 50).map(function (x) { return '<tr><td><b>' + esc(x.sku) + '</b><br><span class="kecil bad-t">' + esc((x.masalah || []).join(', ')) + '</span></td><td class="n">' + x.saldo[0] + ' / ' + x.saldo[1] + '</td><td class="n">' + x.buku[0] + ' / ' + x.buku[1] + '</td><td class="n">' + (x.pesanan === undefined ? '-' : x.pesanan) + '</td></tr>'; }).join('') + '</table></div>';
+        if (MK.pemilik()) h += '<button class="btn penuh" style="margin-top:12px" data-perbaiki>' + ic('build') + ' Perbaiki saldo</button>';
       }
       L.isi.innerHTML = h;
       var b = $('[data-perbaiki]', L.el);

@@ -13,14 +13,14 @@
 
   /* kartu pesanan (dipakai beranda & daftar) */
   MK.kartuPesanan = function (p, aktif) {
-    var sb = MK.statusBayar(p[6], p[7], p[8]), th = MK.tahap(p[5]), dl = p[9], sh = MK.selisihHari(dl);
+    var sb = MK.statusBayar(p[6], p[7], p[8], p[5]), th = MK.tahap(p[5]), dl = p[9], sh = MK.selisihHari(dl);
     var tglTeks = dl ? (p[5] === 'SELESAI' || p[5] === 'BATAL' ? MK.tgl(p[1]) : MK.tgl(dl) + (sh !== null && sh <= 2 ? ' · <span class="' + (sh < 0 ? 'lewat' : '') + '">' + MK.sisaHari(dl) + '</span>' : '')) : MK.tgl(p[1]);
     return '<a class="kartu-p ' + (aktif ? 'aktif' : '') + '" href="#/pesanan/' + encodeURIComponent(p[0]) + '">' +
       '<div class="tgl"><span>' + tglTeks + '</span>' + (p[13] > 0 && p[5] !== 'BATAL' ? '<span title="Perlu produksi">' + ic('precision_manufacturing', 'sm') + ' ' + p[13] + '</span>' : '') + '</div>' +
       '<div class="no">' + esc(p[0]) + '</div><div class="nama">' + esc(p[3]) + '</div><div class="ring">' + esc(p[10] + ' pcs · ' + p[11]) + '</div>' +
       (p[5] === 'BATAL' ? '<span class="status abu">Batal</span>' :
         '<div><div class="tahap"><span>' + MK.labelStatus(p[5]) + '</span><span>' + th + '%</span></div><div class="progres" style="margin-top:6px"><i style="width:' + th + '%"></i></div></div>') +
-      '<div class="bawah"><span class="status ' + sb[0] + '">' + sb[1] + '</span>' + (MK.izin('pembayaran') ? '<b class="kecil angka">' + MK.rpS(p[6]) + '</b>' : '') + '</div></a>';
+      (p[6] === null ? '' : '<div class="bawah"><span class="status ' + sb[0] + '">' + sb[1] + '</span>' + (MK.izin('pembayaran') ? '<b class="kecil angka">' + MK.rpS(p[6]) + '</b>' : '') + '</div>') + '</a>';
   };
 
   /* ---------- Beranda ---------- */
@@ -113,7 +113,7 @@
       var q = inp.value.trim().toLowerCase();
       if (q.length < 2) { out.innerHTML = '<p class="muted kecil">Ketik minimal 2 huruf. Tekan Enter untuk mencari juga di pesanan lama.</p>'; return; }
       var h = '', ps = (S.pesanan || []).filter(function (p) { return (p[0] + ' ' + p[3] + ' ' + p[4]).toLowerCase().indexOf(q) > -1; }).slice(0, 8);
-      if (ps.length) h += '<h4 style="margin:6px 0">Pesanan berjalan</h4><div class="daftar">' + ps.map(function (p) { return '<a class="baris" href="#/pesanan/' + encodeURIComponent(p[0]) + '"><span class="gelembung">' + ic('assignment') + '</span><span class="tumbuh"><span class="judul">' + esc(p[0]) + ' · ' + esc(p[3]) + '</span><br><span class="sub">' + MK.labelStatus(p[5]) + ' · ' + p[10] + ' pcs · ' + MK.rp(p[6]) + '</span></span>' + ic('chevron_right', 'panah') + '</a>'; }).join('') + '</div>';
+      if (ps.length) h += '<h4 style="margin:6px 0">Pesanan berjalan</h4><div class="daftar">' + ps.map(function (p) { return '<a class="baris" href="#/pesanan/' + encodeURIComponent(p[0]) + '"><span class="gelembung">' + ic('assignment') + '</span><span class="tumbuh"><span class="judul">' + esc(p[0]) + ' · ' + esc(p[3]) + '</span><br><span class="sub">' + MK.labelStatus(p[5]) + ' · ' + p[10] + ' pcs' + (p[6] === null ? '' : ' · ' + MK.rp(p[6])) + '</span></span>' + ic('chevron_right', 'panah') + '</a>'; }).join('') + '</div>';
       var pl = (S.pelanggan || []).filter(function (c) { return (c[1] + ' ' + c[2]).toLowerCase().indexOf(q) > -1; }).slice(0, 6);
       if (pl.length) h += '<h4 style="margin:12px 0 6px">Pelanggan</h4><div class="daftar">' + pl.map(function (c) { return '<a class="baris" href="#/pelanggan/' + encodeURIComponent(c[0]) + '"><span class="gelembung">' + ic('person') + '</span><span class="tumbuh"><span class="judul">' + esc(c[1]) + '</span><br><span class="sub">' + esc(c[2] || '-') + '</span></span>' + ic('chevron_right', 'panah') + '</a>'; }).join('') + '</div>';
       var skuQ = q.toUpperCase().replace(/\s+/g, '-');
@@ -137,7 +137,7 @@
       if (e.key !== 'Enter' || inp.value.trim().length < 2 || !MK.izin('pesanan')) return;
       out.innerHTML = '<div class="skel" style="height:60px"></div>';
       MK.api('pesanan.daftar', { filter: 'SEMUA', q: inp.value.trim() }).then(function (d) {
-        out.innerHTML = '<h4 style="margin:6px 0">Semua pesanan (' + d.total + ')</h4><div class="daftar">' + d.baris.map(function (p) { return '<a class="baris" href="#/pesanan/' + encodeURIComponent(p[0]) + '"><span class="gelembung">' + ic('assignment') + '</span><span class="tumbuh"><span class="judul">' + esc(p[0]) + ' · ' + esc(p[3]) + '</span><br><span class="sub">' + MK.tgl(p[1]) + ' · ' + MK.labelStatus(p[5]) + ' · ' + MK.rp(p[6]) + '</span></span></a>'; }).join('') + '</div>';
+        out.innerHTML = '<h4 style="margin:6px 0">Semua pesanan (' + d.total + ')</h4><div class="daftar">' + d.baris.map(function (p) { return '<a class="baris" href="#/pesanan/' + encodeURIComponent(p[0]) + '"><span class="gelembung">' + ic('assignment') + '</span><span class="tumbuh"><span class="judul">' + esc(p[0]) + ' · ' + esc(p[3]) + '</span><br><span class="sub">' + MK.tgl(p[1]) + ' · ' + MK.labelStatus(p[5]) + (p[6] === null ? '' : ' · ' + MK.rp(p[6])) + '</span></span></a>'; }).join('') + '</div>';
       }).catch(function () { out.innerHTML = ''; });
     });
     cari();
@@ -146,14 +146,14 @@
   /* ---------- Pelanggan ---------- */
   MK.rute('pelanggan/:id', function (p, ctx) {
     MK.isi(MK.skeleton(3));
-    MK.api('pelanggan.detail', { id: p.id }).then(function (c) {
+    MK.swr('pelanggan.detail', { id: p.id }, function (c) {
       if (!MK.masihDi(ctx)) return;
       MK.isi('<div class="kartu" style="margin-top:12px"><div class="fleks"><span class="avatar">' + esc(MK.inisial(c.nama)) + '</span><div class="tumbuh"><h3>' + esc(c.nama) + '</h3><p class="muted">' + esc(c.hp || '-') + (c.alamat ? ' · ' + esc(c.alamat) : '') + '</p></div>' +
         (c.hp ? '<a class="btn kecil sek" target="_blank" rel="noopener" href="' + MK.waLink(c.hp, 'Halo ' + c.nama + ',') + '">' + ic('chat') + ' WA</a>' : '') + '</div>' +
         (c.belanja !== null ? '<div class="grid2" style="margin-top:12px"><div class="kpi"><small>Total belanja</small><b>' + MK.rpS(c.belanja) + '</b></div><div class="kpi"><small>Piutang</small><b class="' + (c.piutang ? 'warn-t' : '') + '">' + MK.rpS(c.piutang) + '</b></div></div>' : '') +
         (MK.izin('pesanan', 'penuh') ? '<div class="baris-btn" style="margin-top:12px"><button class="btn kecil" data-a="pesanBaruUntuk" data-id="' + esc(c.id) + '">' + ic('add') + ' Pesanan baru</button><button class="btn kecil lunak" data-a="ubahPelanggan" data-id="' + esc(c.id) + '">' + ic('edit') + ' Ubah data</button></div>' : '') + '</div>' +
         '<section class="bagian"><h3 style="margin-bottom:8px">Riwayat pesanan</h3><div class="daftar">' + (c.pesanan.length ? c.pesanan.map(function (o) {
-          return '<a class="baris" href="#/pesanan/' + encodeURIComponent(o.no) + '"><span class="gelembung">' + ic('receipt_long') + '</span><span class="tumbuh"><span class="judul">' + esc(o.no) + '</span><br><span class="sub">' + MK.tgl(o.tgl) + ' · ' + MK.labelStatus(o.status) + '</span></span><span class="kanan"><b class="angka">' + MK.rp(o.total) + '</b>' + (o.sisa ? '<br><span class="kecil warn-t">sisa ' + MK.rp(o.sisa) + '</span>' : '') + '</span></a>';
+          return '<a class="baris" href="#/pesanan/' + encodeURIComponent(o.no) + '"><span class="gelembung">' + ic('receipt_long') + '</span><span class="tumbuh"><span class="judul">' + esc(o.no) + '</span><br><span class="sub">' + MK.tgl(o.tgl) + ' · ' + MK.labelStatus(o.status) + '</span></span>' + (o.total === null ? '' : '<span class="kanan"><b class="angka">' + MK.rp(o.total) + '</b>' + (o.sisa ? '<br><span class="kecil warn-t">sisa ' + MK.rp(o.sisa) + '</span>' : '') + '</span>') + '</a>';
         }).join('') : '<p class="muted">Belum ada pesanan.</p>') + '</div></section>');
       MK._pelangganKini = c;
     });
@@ -181,7 +181,7 @@
     var item = function (ikon, label, aksi, ke, ekstra) { return '<button class="baris" data-a="' + aksi + '"' + (ke ? ' data-to="' + ke + '"' : '') + '><span class="gelembung">' + ic(ikon) + '</span><span class="tumbuh judul">' + esc(label) + '</span>' + (ekstra || ic('chevron_right', 'panah')) + '</button>'; };
     h += '<section class="bagian"><div class="daftar">' +
       item('phonelink_lock', 'Perangkat & PIN', 'perangkatPin') +
-      '<div class="baris" style="cursor:default"><span class="gelembung">' + ic('contrast') + '</span><span class="tumbuh judul">Tema</span><div class="segmen" style="width:220px">' + [['terang', 'Terang'], ['gelap', 'Gelap'], ['auto', 'Otomatis']].map(function (t) { return '<button data-a="pilihTema" data-t="' + t[0] + '" class="' + (tema === t[0] ? 'aktif' : '') + '">' + t[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="baris baris-tema" style="cursor:default"><span class="gelembung">' + ic('contrast') + '</span><span class="tumbuh judul">Tema</span><div class="segmen tema">' + [['terang', 'Terang'], ['gelap', 'Gelap'], ['auto', 'Otomatis']].map(function (t) { return '<button data-a="pilihTema" data-t="' + t[0] + '" class="' + (tema === t[0] ? 'aktif' : '') + '">' + t[1] + '</button>'; }).join('') + '</div></div>' +
       item('install_mobile', MK.sudahTerpasang() ? 'Aplikasi terpasang' : 'Pasang aplikasi di HP', 'pasangApp') +
       item('lock', 'Kunci aplikasi (masuk lagi dengan PIN)', 'kunciApp');
     if (MK.izin('pengaturan')) {
@@ -199,7 +199,7 @@
 
   MK.a.pilihTema = function (el) { MK.tema(el.getAttribute('data-t')); MK.render(true); };
   MK.a.kunciApp = function () {
-    MK.api('auth.keluar', {}, { diam: true }).catch(function () { /* abaikan */ }).finally(function () { S.token = null; MK.simpan.del('mk_sesi'); MK.layarLogin(); });
+    MK.api('auth.keluar', {}, { diam: true }).catch(function () { /* abaikan */ }).finally(function () { MK.selesaiKeluar(); });
   };
   MK.a.perangkatPin = function () {
     var u = S.user, punya = u.punyaPin, tok = MK.perangkatToken(u.id);
@@ -231,7 +231,7 @@
   /* ---------- Persetujuan ---------- */
   MK.rute('persetujuan', function (p, ctx) {
     MK.isi('<p class="muted" style="margin:12px 0">' + (MK.pemilik() ? 'Usulan pembatalan pesanan dan opname dari Admin. Setujui untuk menjalankan, tolak untuk membatalkan usulan.' : 'Status usulan yang Anda kirim ke Pemilik.') + '</p>' + MK.skeleton(3));
-    MK.api('persetujuan.daftar', {}).then(function (list) {
+    MK.swr('persetujuan.daftar', {}, function (list) {
       if (!MK.masihDi(ctx)) return;
       var h = '<p class="muted" style="margin:12px 0">' + (MK.pemilik() ? 'Usulan pembatalan pesanan dan opname dari Admin.' : 'Status usulan yang Anda kirim ke Pemilik.') + '</p>';
       h += list.length ? '<div class="tumpuk">' + list.map(function (x) {
@@ -262,7 +262,7 @@
       var d = res.data || {};
       var h = '<div class="login"><div class="kotak"><div class="tengah"><div class="logo-besar" style="background:' + (d.valid ? 'var(--ok)' : 'var(--bad)') + '">' + ic(d.valid ? 'verified' : 'gpp_bad') + '</div><h2 style="margin-top:12px">' + (d.valid ? 'Nota ASLI' : 'Nota TIDAK DIKENALI') + '</h2><p class="muted">' + esc(d.valid ? d.usaha : (d.pesan || res.message || '')) + '</p></div>';
       if (d.valid) {
-        var sb = MK.statusBayar(d.total, d.dibayar, d.sisa);
+        var sb = MK.statusBayar(d.total, d.dibayar, d.sisa, d.status);
         h += '<div class="kartu"><div class="fleks antara"><b>' + esc(d.no) + '</b><span class="status ' + sb[0] + '">' + sb[1] + '</span></div><p class="muted kecil">' + MK.tgl(d.tanggal) + ' · ' + esc(d.pelanggan) + ' · ' + MK.labelStatus(d.status) + '</p>' +
           '<div class="tumpuk" style="margin-top:10px;gap:4px">' + d.items.map(function (x) { return '<div class="kecil">' + esc(x) + '</div>'; }).join('') + '</div>' +
           '<div class="fleks antara" style="margin-top:12px"><span>Total</span><b>' + MK.rp(d.total) + '</b></div><div class="fleks antara"><span>Dibayar</span><span>' + MK.rp(d.dibayar) + '</span></div><div class="fleks antara"><span>Sisa</span><b>' + MK.rp(d.sisa) + '</b></div>' +

@@ -8,14 +8,15 @@
 (function () {
   'use strict';
   var MK = window.MK, S = MK.S, $ = MK.$, $$ = MK.$$, esc = MK.esc, ic = MK.ic;
-  var P = { tab: 'prioritas', pilih: {}, data: null };
+  var BATAS_AWAL = 40;
+  var P = { tab: 'prioritas', pilih: {}, data: null, batas: {} };
 
   MK.rute('produksi', function (p, ctx) {
     var q = MK.qs();
     if (q.t && !ctx.segar) P.tab = q.t;
     var r = S.ringkas || {}, pr = r.prod || {};
     var h = '<div class="grid3" style="margin-top:12px"><div class="kpi"><small>Perlu produksi</small><b class="' + (r.perluProduksi ? 'bad-t' : '') + '">' + MK.ang(r.perluProduksi || 0) + ' pcs</b></div><div class="kpi"><small>Batch berjalan</small><b>' + (pr.berjalan || 0) + '</b><span class="ket muted">' + MK.ang(pr.pcsBerjalan || 0) + ' pcs dikerjakan</span></div><div class="kpi"><small>Rencana</small><b>' + (pr.rencana || 0) + '</b></div></div>';
-    h += '<div class="fleks antara wrap" style="margin-top:14px"><div class="segmen" style="flex:1;min-width:280px">' + [['prioritas', 'Prioritas'], ['aktif', 'Batch aktif'], ['selesai', 'Selesai']].map(function (t) { return '<button data-a="tabProduksi" data-t="' + t[0] + '" class="' + (P.tab === t[0] ? 'aktif' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+    h += '<div class="fleks antara wrap" style="margin-top:14px"><div class="segmen sebaris" style="flex:1;min-width:280px">' + [['prioritas', 'Prioritas'], ['aktif', 'Batch aktif'], ['selesai', 'Selesai'], ['batal', 'Batal']].map(function (t) { return '<button data-a="tabProduksi" data-t="' + t[0] + '" class="' + (P.tab === t[0] ? 'aktif' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       (MK.izin('produksi', 'penuh') ? '<button class="btn" data-a="go" data-to="produksi/baru">' + ic('add') + ' Batch manual</button>' : '') + '</div><div id="prIsi" style="margin-top:12px">' + MK.skeleton(3) + '</div>';
     MK.isi(h);
     if (P.tab === 'prioritas') muatPrioritas(ctx); else muatBatch(ctx);
@@ -23,7 +24,7 @@
   MK.a.tabProduksi = function (el) { P.tab = el.getAttribute('data-t'); history.replaceState(null, '', '#/produksi?t=' + P.tab); MK.render(true); };
 
   function muatPrioritas(ctx) {
-    MK.api('produksi.prioritas', {}).then(function (d) {
+    MK.swr('produksi.prioritas', {}, function (d) {
       if (!MK.masihDi(ctx)) return;
       P.data = d;
       P.pilih = {};
@@ -44,13 +45,14 @@
         return '<div class="baris" style="cursor:default;background:var(--card);margin-bottom:6px;flex-wrap:wrap">' +
           (MK.izin('produksi', 'penuh') ? '<input type="checkbox" data-ch="prPilih" data-sku="' + x.sku + '"' + (on ? ' checked' : '') + (x.sisa ? '' : ' disabled') + ' style="width:22px;height:22px;accent-color:var(--navy)" aria-label="Pilih ' + esc(x.sku) + '">' : '') +
           '<span class="dot" style="width:22px;height:22px;border-radius:50%;background:' + esc(x.hex) + ';border:1.5px solid var(--garis);flex-shrink:0"></span>' +
-          '<span class="tumbuh" style="min-width:150px"><span class="judul">' + esc(x.warna) + ' · ' + esc(x.ukuran) + '</span><br><span class="sub">' + (x.deadline ? '<span class="' + (sh !== null && sh <= 2 ? 'bad-t tebal' : '') + '">' + MK.tgl(x.deadline) + ' (' + MK.sisaHari(x.deadline) + ')</span> · ' : '') + x.pesanan.map(function (p) { return '<a href="#/pesanan/' + encodeURIComponent(p.no) + '">' + esc(p.no) + '</a> ' + p.qty; }).join(', ') + '</span></span>' +
-          '<span class="kanan"><b class="bad-t" style="font-size:16px">' + x.kurang + '</b><br><span class="kecil muted">' + (x.dijadwalkan ? x.dijadwalkan + ' dijadwalkan' : 'belum dijadwalkan') + '</span></span></div>';
+          '<span class="tumbuh" style="min-width:150px"><span class="judul">' + esc(x.warna) + ' · ' + esc(x.ukuran) + '</span><br><span class="sub">' + (x.deadline ? '<span class="' + (sh !== null && sh <= 2 ? 'bad-t tebal' : '') + '">' + MK.tgl(x.deadline) + ' (' + MK.sisaHari(x.deadline) + ')</span> · ' : '') + x.pesanan.map(function (p) { return '<a href="#/pesanan/' + encodeURIComponent(p.no) + '">' + esc(p.no) + '</a> ' + p.qty; }).join(', ') + '</span>' +
+          '<span class="hp-saja kecil muted"><b class="bad-t" style="font-size:15px">' + x.kurang + ' pcs</b> kurang · ' + (x.dijadwalkan ? x.dijadwalkan + ' dijadwalkan' : 'belum dijadwalkan') + '</span></span>' +
+          '<span class="kanan hp-sembunyi"><b class="bad-t" style="font-size:16px">' + x.kurang + '</b><br><span class="kecil muted">' + (x.dijadwalkan ? x.dijadwalkan + ' dijadwalkan' : 'belum dijadwalkan') + '</span></span></div>';
       }).join('') + '</div></div>';
     });
     if (MK.izin('produksi', 'penuh')) {
       var n = Object.keys(P.pilih).length, pcs = Object.keys(P.pilih).reduce(function (s, k) { return s + P.pilih[k]; }, 0);
-      h += '<div class="ringkas-bawah"><div class="angka3"><div><small>SKU dipilih</small><b>' + n + '</b></div><div><small>Target batch</small><b>' + MK.ang(pcs) + ' pcs</b></div><div></div></div><button class="btn" data-a="prBuat"' + (n ? '' : ' disabled') + '>' + ic('playlist_add_check') + ' Buat batch dari prioritas</button></div>';
+      h += '<div class="ringkas-bawah"><div class="rb"><div class="tumbuh" style="min-width:0"><small>' + n + ' SKU dipilih</small><b>' + MK.ang(pcs) + ' pcs</b></div><button class="btn" data-a="prBuat"' + (n ? '' : ' disabled') + '>' + ic('playlist_add_check') + ' Buat batch</button></div></div>';
     }
     box.innerHTML = h;
   }
@@ -63,17 +65,35 @@
     });
   };
 
+  var STATUS_TAB = { aktif: 'AKTIF', selesai: 'Selesai', batal: 'Batal' };
   function muatBatch(ctx) {
-    MK.api('produksi.daftar', { status: P.tab === 'aktif' ? 'AKTIF' : 'Selesai' }).then(function (list) {
-      if (!MK.masihDi(ctx)) return;
+    var tab = P.tab, batas = P.batas[tab] || BATAS_AWAL;
+    return MK.swr('produksi.daftar', { status: STATUS_TAB[tab] || 'AKTIF', batas: batas }, function (d) {
+      /* jawaban untuk tab atau jumlah yang sudah ditinggalkan diabaikan */
+      if (!MK.masihDi(ctx) || P.tab !== tab || (P.batas[tab] || BATAS_AWAL) !== batas) return;
       var box = $('#prIsi'); if (!box) return;
+      var list = Array.isArray(d) ? d : d.baris, total = Array.isArray(d) ? d.length : d.total;
+      var kosong = { aktif: 'Belum ada batch aktif. Buat dari tab Prioritas.', selesai: 'Belum ada batch selesai.', batal: 'Tidak ada batch yang dibatalkan.' }[tab];
       box.innerHTML = list.length ? '<div class="grid-kartu">' + list.map(function (b, i) {
         var akt = i === 0 && b.status === 'Berjalan';
         return '<a class="kartu-p ' + (akt ? 'aktif' : '') + '" href="#/produksi/batch/' + encodeURIComponent(b.no) + '"><div class="tgl"><span>' + (b.mulai ? 'Mulai ' + MK.tgl(b.mulai) : 'Belum mulai') + '</span><span>P' + b.prioritas + '</span></div><div class="no">' + esc(b.no) + '</div><div class="ring">' + esc(b.jenis.map(function (k) { return (MK.jenis(k) || { n: k }).n; }).join(', ')) + ' · ' + b.sku + ' SKU</div>' +
           '<div><div class="tahap"><span>' + b.hasil + ' jadi' + (b.cacat ? ' · ' + b.cacat + ' cacat' : '') + ' / ' + b.target + '</span><span>' + b.progres + '%</span></div><div class="progres" style="margin-top:6px"><i style="width:' + b.progres + '%"></i></div></div>' +
-          '<div class="bawah"><span class="status ' + (b.status === 'Selesai' ? 'ok' : b.status === 'Berjalan' ? 'warn' : 'info') + '">' + esc(b.status) + '</span>' + (b.selesai ? '<span class="kecil">' + MK.tgl(b.selesai) + '</span>' : '') + '</div></a>';
-      }).join('') + '</div>' : '<div class="kosong-state">' + ic('precision_manufacturing') + '<p>' + (P.tab === 'aktif' ? 'Belum ada batch aktif. Buat dari tab Prioritas.' : 'Belum ada batch selesai.') + '</p></div>';
+          '<div class="bawah"><span class="status ' + (b.status === 'Selesai' ? 'ok' : b.status === 'Berjalan' ? 'warn' : b.status === 'Batal' ? 'bad' : 'info') + '">' + esc(b.status) + '</span>' + (b.selesai ? '<span class="kecil">' + MK.tgl(b.selesai) + '</span>' : '') + '</div></a>';
+      }).join('') + '</div>' + (total > list.length ? '<div class="tengah" style="margin-top:12px"><button class="btn lunak" data-a="prLagi">' + ic('expand_more') + ' Muat lagi (' + MK.ang(total - list.length) + ' batch lagi)</button></div>' : '')
+        : '<div class="kosong-state">' + ic('precision_manufacturing') + '<p>' + kosong + '</p></div>';
     });
+  }
+  MK.a.prLagi = function (el) {
+    var tab = P.tab, lama = P.batas[tab] || BATAS_AWAL, tok = MK.ruteTok;
+    P.batas[tab] = lama + BATAS_AWAL;
+    MK.sibuk(el, muatBatch({ tok: tok })).then(null, function () { if (tok === MK.ruteTok && P.tab === tab) P.batas[tab] = lama; });
+  };
+
+  /* Batch diubah orang lain: isian di layar dibiarkan agar bisa dicatat, lalu dimuat ulang atas kemauan pengguna */
+  var SENDIRI = { tanggap: 'VERSI' }; /* galat ini dijelaskan lewat dialog, bukan pesan sekilas */
+  function bentrok(no, muat) {
+    MK.konfirmasi('Batch ' + no + ' sudah berubah', 'Orang lain menyimpan batch ini setelah Anda membukanya, jadi isian Anda belum disimpan agar tidak menimpa datanya.\n\nCatat dulu angka yang Anda ketik, lalu muat data terbaru dan masukkan lagi.', { ok: 'Muat data terbaru', batal: 'Nanti dulu' })
+      .then(function (ya) { if (ya) muat(); });
   }
 
   /* ---------- Batch baru / ubah rencana (matriks target) ---------- */
@@ -83,13 +103,13 @@
     var q = MK.qs(), awal = MK.simpan.get('mk_batch_awal', null);
     if (q.no) {
       MK.isi(MK.skeleton(3));
-      MK.api('produksi.detail', { no: q.no }).then(function (d) { if (!MK.masihDi(ctx)) return; B = dariItems(d.items.map(function (x) { return { sku: x.sku, target: x.target }; })); B.no = d.no; B.prioritas = d.prioritas; B.catatan = d.catatan; gambarB(); });
+      MK.api('produksi.detail', { no: q.no }).then(function (d) { if (!MK.masihDi(ctx)) return; B = dariItems(d.items.map(function (x) { return { sku: x.sku, target: x.target }; })); B.no = d.no; B.revisi = d.revisi; B.prioritas = d.prioritas; B.catatan = d.catatan; gambarB(); });
       return;
     }
     if (awal) { MK.simpan.del('mk_batch_awal'); B = dariItems(awal); }
     else if (!B || B.no) B = { blok: [{ kode: (MK.jenisAktif()[0] || {}).k, warna: [], qty: {} }], prioritas: 2, catatan: '' };
     gambarB();
-  }, { judul: 'Batch Produksi', nav: 'produksi', segar: false });
+  }, { judul: 'Batch Produksi', nav: 'produksi', segar: false, isian: true });
   function dariItems(items) {
     var per = {}, b = { blok: [], prioritas: 1, catatan: '' };
     items.forEach(function (it) {
@@ -137,14 +157,19 @@
     var items = [];
     B.blok.forEach(function (b) { Object.keys(b.qty).forEach(function (sku) { if (b.qty[sku] > 0) items.push({ sku: sku, target: b.qty[sku] }); }); });
     if (!items.length) return MK.toast('Isi target minimal satu sel.', 'warn');
-    MK.sibuk(el, MK.api('produksi.simpan', { no: B.no || '', items: items, prioritas: B.prioritas, catatan: B.catatan })).then(function (r) { B = null; MK.segarNanti(); MK.go('produksi/batch/' + encodeURIComponent(r.no)); });
+    var no = B.no || '';
+    MK.sibuk(el, MK.api('produksi.simpan', { no: no, revisi: B.revisi || '', items: items, prioritas: B.prioritas, catatan: B.catatan }, SENDIRI)).then(function (r) { B = null; MK.segarNanti(); MK.go('produksi/batch/' + encodeURIComponent(r.no)); }, function (e) {
+      if (e.kode === 'VERSI') bentrok(no, function () { B = null; MK.render(); });
+      throw e;
+    });
   };
 
   /* ---------- Detail batch ---------- */
   var D = null;
+  MK.saatGantiPengguna.push(function () { P = { tab: 'prioritas', pilih: {}, data: null, batas: {} }; B = null; D = null; });
   MK.rute('produksi/batch/:no', function (p, ctx) {
     if (!D || D.no !== p.no) MK.isi(MK.skeleton(5));
-    MK.api('produksi.detail', { no: p.no }).then(function (d) {
+    MK.swr('produksi.detail', { no: p.no }, function (d) {
       if (!MK.masihDi(ctx)) return;
       D = d; D.pekerja = D.pekerja.length ? D.pekerja : [];
       gambarD();
@@ -155,6 +180,7 @@
   function tarif(id) { var k = (S.karyawan || []).filter(function (x) { return x[0] === id; })[0]; return k && k[3] === 'Borongan' && k[4] !== undefined ? k[4] : null; }
   function gambarD() {
     var d = D, ubah = (d.status === 'Rencana' || d.status === 'Berjalan'), inp = ubah && MK.izin('produksi_input', 'penuh'), penuh = MK.izin('produksi', 'penuh');
+    document.body.classList.toggle('layar-isian', !!inp);
     var h = '<div class="kartu-p aktif" style="margin-top:12px;cursor:default"><div class="tgl"><span>' + (d.mulai ? 'Mulai ' + MK.tgl(d.mulai) : 'Belum mulai') + (d.selesai ? ' · selesai ' + MK.tgl(d.selesai) : '') + '</span><span>Prioritas ' + d.prioritas + '</span></div>' +
       '<div class="fleks antara"><h2 style="color:#fff">' + esc(d.no) + '</h2><span class="status" style="background:rgba(255,255,255,.18);color:#fff">' + esc(d.status) + '</span></div>' +
       '<div><div class="tahap"><span>' + d.hasil + ' jadi · ' + d.cacat + ' cacat / ' + d.target + ' target</span><span>' + d.progres + '%</span></div><div class="progres" style="margin-top:6px"><i style="width:' + d.progres + '%"></i></div></div>' + (d.catatan ? '<p class="kecil" style="color:#C9D8F6">' + esc(d.catatan) + '</p>' : '') + '</div>';
@@ -178,11 +204,11 @@
     /* biaya */
     if (d.biaya) {
       var upah = d.pekerja.reduce(function (s, w) { return s + (w.upah || 0); }, 0);
-      h += '<section class="bagian"><h3 style="margin-bottom:8px">Biaya & HPP</h3><div class="kartu biru"><div class="form-grid">' +
+      h += '<section class="bagian"><h3 style="margin-bottom:8px">' + (lihatHpp() ? 'Biaya & HPP' : 'Biaya produksi') + '</h3><div class="kartu biru"><div class="form-grid">' +
         ['bahan', 'jahit', 'lain'].map(function (f) {
           var l = { bahan: 'Biaya bahan (kain, benang)', jahit: 'Biaya jahit', lain: 'Biaya lain (sablon, plastik)' }[f];
-          return '<div class="isian' + (f === 'lain' ? ' lebar' : '') + '"><label>' + l + '</label>' + (ubah && penuh ? '<div class="inp-rp"><input class="inp" inputmode="numeric" data-rp data-in="dBiaya" data-f="' + f + '" value="' + (d.biaya[f] ? MK.ang(d.biaya[f]) : '') + '" placeholder="' + (f === 'jahit' && upah ? MK.ang(upah) : '0') + '"></div>' + (f === 'jahit' && upah ? '<span class="bantu">Kosongkan = otomatis dari upah borongan ' + MK.rp(upah) + '</span>' : '') : '<b>' + MK.rp(d.biaya[f]) + '</b>') + '</div>';
-        }).join('') + '</div><div class="fleks antara" style="margin-top:12px"><span>HPP per pcs ' + (d.status === 'Selesai' ? '' : '(perkiraan)') + '</span><b id="dHpp">' + MK.rp(d.status === 'Selesai' ? d.biaya.hpp : hppKira()) + '</b></div></div></section>';
+          return '<div class="isian' + (f === 'lain' ? ' lebar' : '') + '"><label>' + l + '</label>' + (ubah && penuh ? '<div class="inp-rp"><input class="inp" inputmode="numeric" data-rp data-in="dBiaya" data-f="' + f + '" value="' + (d.biaya[f] ? MK.ang(d.biaya[f]) : '') + '" placeholder="' + (f === 'jahit' && upah ? MK.ang(upah) : '0') + '"></div>' + (f === 'jahit' && upah ? '<span class="bantu">Kosongkan = otomatis dari upah borongan ' + MK.rp(upah) + '</span>' : '') : '<b>' + (d.biaya[f] === null ? '—' : MK.rp(d.biaya[f])) + '</b>') + '</div>';
+        }).join('') + '</div>' + (lihatHpp() ? '<div class="fleks antara" style="margin-top:12px"><span>HPP per pcs ' + (d.status === 'Selesai' ? '' : '(perkiraan)') + '</span><b id="dHpp">' + MK.rp(d.status === 'Selesai' ? d.biaya.hpp : hppKira()) + '</b></div>' : '') + '</div></section>';
     }
     if (inp) h += '<div class="ringkas-bawah"><div class="angka3"><div><small>Hasil jadi</small><b id="dTotH">' + totHasil() + ' pcs</b></div><div><small>Cacat</small><b id="dTotC">' + totCacat() + ' pcs</b></div><div class="kanan"><small>Target</small><b>' + d.target + '</b></div></div><div class="baris-btn isi"><button class="btn" data-a="dSimpan" style="background:#fff;color:#12408F">' + ic('save') + ' Simpan hasil</button>' + (penuh ? '<button class="btn" data-a="dSelesai" style="background:#1FA971;border-color:#1FA971">' + ic('task_alt') + ' Selesaikan</button>' : '') + '</div></div>';
     if (ubah && penuh && !totHasil()) h += '<section class="bagian"><button class="btn bahaya sek penuh" data-a="dBatal">' + ic('cancel') + ' Batalkan batch</button></section>';
@@ -190,6 +216,8 @@
   }
   function totHasil() { return D.items.reduce(function (s, it) { return s + (Number(it.hasil) || 0); }, 0); }
   function totCacat() { return D.items.reduce(function (s, it) { return s + (Number(it.cacat) || 0); }, 0); }
+  /* server mengirim hpp hanya kepada peran yang boleh melihat keuangan/gaji */
+  function lihatHpp() { return !!(D.biaya && D.biaya.hpp !== null); }
   function hppKira() {
     if (!D.biaya) return 0;
     var upah = D.pekerja.reduce(function (s, w) { return s + (w.upah || (tarif(w.id) || 0) * (w.qty || 0)); }, 0);
@@ -203,7 +231,7 @@
       if (!inp) return '<div class="fleks antara"><span>' + esc(w.nama) + ' <span class="kecil muted">' + MK.tgl(w.tgl) + '</span></span><b>' + w.qty + ' pcs' + (w.upah !== null && w.upah !== undefined ? ' · ' + MK.rp(w.upah) : '') + '</b></div>';
       var tr = tarif(w.id);
       return '<div class="pekerja-baris"><div class="isian penuh"><label class="kecil">Pekerja</label><select class="inp" data-ch="dPk" data-i="' + i + '" data-f="id"><option value="">Pilih pekerja…</option>' + kl.map(function (k) { return '<option value="' + esc(k[0]) + '"' + (k[0] === w.id ? ' selected' : '') + '>' + esc(k[1]) + ' (' + esc(k[3]) + ')</option>'; }).join('') + '</select></div>' +
-        '<div class="isian"><label class="kecil">Pcs dikerjakan</label><input class="inp" inputmode="numeric" data-in="dPkQ" data-i="' + i + '" value="' + (w.qty || '') + '"></div><div class="isian"><label class="kecil">Tanggal</label><input class="inp" type="date" data-ch="dPk" data-i="' + i + '" data-f="tgl" value="' + esc(w.tgl || MK.hariIni()) + '"></div>' +
+        '<div class="isian"><label class="kecil" title="Pcs dikerjakan">Pcs</label><input class="inp" inputmode="numeric" data-in="dPkQ" data-i="' + i + '" value="' + (w.qty || '') + '"></div><div class="isian"><label class="kecil">Tanggal</label><input class="inp" type="date" data-ch="dPk" data-i="' + i + '" data-f="tgl" value="' + esc(w.tgl || MK.hariIni()) + '"></div>' +
         '<button class="ikon-btn" data-a="dHapusPk" data-i="' + i + '" aria-label="Hapus pekerja">' + ic('delete') + '</button>' + (tr !== null ? '<span class="kecil muted penuh" data-upah="' + i + '">Upah borongan ±' + MK.rp(tr * (w.qty || 0)) + ' (' + MK.rp(tr) + '/pcs)</span>' : '') + '</div>';
     }).join('') + '</div>';
   }
@@ -216,22 +244,29 @@
   MK.a.dBiaya = function (el) { D.biaya[el.getAttribute('data-f')] = MK.angkaDari(el.value); var hp = $('#dHpp'); if (hp) hp.textContent = MK.rp(hppKira()); };
   function simpanHasil() {
     var pk = D.pekerja.filter(function (w) { return w.id && w.qty > 0; }).map(function (w) { return { id: w.id, qty: w.qty, tgl: w.tgl }; });
-    var data = { no: D.no, items: D.items.map(function (it) { return { sku: it.sku, hasil: it.hasil || 0, cacat: it.cacat || 0 }; }), pekerja: pk };
+    var data = { no: D.no, revisi: D.revisi, items: D.items.map(function (it) { return { sku: it.sku, hasil: it.hasil || 0, cacat: it.cacat || 0 }; }), pekerja: pk };
     if (D.biaya && MK.izin('produksi', 'penuh')) data.biaya = { bahan: D.biaya.bahan || 0, jahit: D.biaya.jahit || 0, lain: D.biaya.lain || 0 };
-    return MK.api('produksi.hasil', data);
+    return MK.api('produksi.hasil', data, SENDIRI).then(function (r) { D = r.detail; return r; });
   }
-  MK.a.dSimpan = function (el) { MK.sibuk(el, simpanHasil()).then(function (r) { D = r.detail; gambarD(); MK.segarNanti(); }); };
+  function gagalBatch(no) {
+    return function (e) {
+      if (e.kode === 'VERSI') bentrok(no, function () { D = null; MK.render(); });
+      throw e;
+    };
+  }
+  MK.a.dSimpan = function (el) { var no = D.no; MK.sibuk(el, simpanHasil()).then(function () { gambarD(); MK.segarNanti(); }, gagalBatch(no)); };
   MK.a.dMulai = function (el) { MK.sibuk(el, MK.api('produksi.mulai', { no: D.no })).then(function () { MK.segarNanti(); MK.render(); }); };
   MK.a.dSelesai = function (el) {
     var h = totHasil();
     if (!h) return MK.toast('Isi hasil jadi terlebih dahulu.', 'warn');
-    var keu = MK.izin('keuangan', 'penuh') && D.biaya && (D.biaya.bahan || D.biaya.lain);
+    var keu = D.bisaCatatKas && D.biaya && (D.biaya.bahan || D.biaya.lain);
     var ekstra = keu ? '<div class="tumpuk" style="margin-top:12px"><label class="cek"><input type="checkbox" data-kas checked> Catat biaya bahan + lain (' + MK.rp((D.biaya.bahan || 0) + (D.biaya.lain || 0)) + ') sebagai pengeluaran kas</label><select class="inp" data-akun>' + (S.akun || []).map(function (a) { return '<option value="' + esc(a[0]) + '">' + esc(a[1]) + '</option>'; }).join('') + '</select></div>' : '';
-    MK.konfirmasi('Selesaikan batch ' + D.no + '?', h + ' pcs hasil jadi masuk stok, HPP rata-rata tertimbang diperbarui (perkiraan ' + MK.rp(hppKira()) + '/pcs), dan cadangan pesanan terkait terisi otomatis.' + ((D.biaya && !D.biaya.bahan && !D.biaya.jahit && !D.biaya.lain && !D.pekerja.length) ? '\n\nPerhatian: biaya belum diisi, HPP tidak akan diubah.' : ''), {
+    MK.konfirmasi('Selesaikan batch ' + D.no + '?', h + ' pcs hasil jadi masuk stok, HPP rata-rata tertimbang diperbarui' + (lihatHpp() ? ' (perkiraan ' + MK.rp(hppKira()) + '/pcs)' : '') + ', dan cadangan pesanan terkait terisi otomatis.' + ((D.biaya && !D.biaya.bahan && !D.biaya.jahit && !D.biaya.lain && !D.pekerja.length) ? '\n\nPerhatian: biaya belum diisi, HPP tidak akan diubah.' : ''), {
       ok: 'Selesaikan', isiTambahan: ekstra, ambil: function (L) { var c = $('[data-kas]', L.el); return { kas: c ? c.checked : false, akun: c ? $('[data-akun]', L.el).value : '' }; }
     }).then(function (v) {
       if (!v) return;
-      MK.sibuk(el, simpanHasil().then(function () { return MK.api('produksi.selesai', { no: D.no, catatKas: !!v.kas, akun: v.akun }); })).then(function () { MK.segarkan({ render: false }).then(function () { MK.render(); }); });
+      var no = D.no;
+      MK.sibuk(el, simpanHasil().then(function (r) { return MK.api('produksi.selesai', { no: no, revisi: r.detail.revisi, catatKas: !!v.kas, akun: v.akun }, SENDIRI); })).then(function () { MK.segarkan({ render: false }).then(function () { MK.render(); }); }, gagalBatch(no));
     });
   };
   MK.a.dBatal = function () {

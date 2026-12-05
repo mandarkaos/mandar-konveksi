@@ -29,6 +29,7 @@
   var NOTA_KUNCI = [['NAMA_USAHA', 'Nama usaha', 't'], ['TAGLINE', 'Tagline', 't'], ['ALAMAT', 'Alamat', 't'], ['WA', 'No. WhatsApp usaha', 't'], ['JUDUL_NOTA', 'Judul nota', 't'],
     ['REKENING', 'Rekening pembayaran (boleh beberapa baris)', 'a'], ['SYARAT', 'Syarat & ketentuan', 'a'], ['PENUTUP', 'Kalimat penutup', 't']];
   var draftNota = null;
+  MK.saatGantiPengguna.push(function () { draftNota = null; ED = { id: 'NOTA', isi: '' }; PG = null; PR = null; WN = {}; HG = { kode: null, mode: 'h', sku: {} }; LG = { q: '', modul: '', hal: 1 }; });
   function tNota() {
     draftNota = {};
     NOTA_KUNCI.concat([['WARNA_AKSEN'], ['TAMPIL_QR'], ['TAMPIL_TTD'], ['UKURAN_NOTA']]).forEach(function (k) { draftNota[k[0]] = MK.set(k[0], ''); });
@@ -36,7 +37,7 @@
     var h = '<div class="grid-kartu" style="grid-template-columns:minmax(0,1fr);gap:16px"><div class="tumpuk">';
     h += '<div class="kartu biru"><h3>Logo usaha</h3><div class="fleks" style="margin-top:10px;gap:14px"><div style="width:96px;height:96px;border-radius:18px;background:repeating-conic-gradient(#dfe6f2 0 25%, #fff 0 50%) 0 0/16px 16px;display:grid;place-items:center;overflow:hidden;flex-shrink:0" id="logoPra">' + (S.logo ? '<img src="' + S.logo + '" alt="Logo" style="max-width:100%;max-height:100%">' : ic('image', 'xl muted')) + '</div>' +
       '<div class="tumpuk" style="gap:8px"><label class="btn kecil" style="cursor:pointer">' + ic('upload') + ' Unggah logo<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-ch="logoUnggah"></label>' + (S.logo ? '<button class="btn kecil bahaya sek" data-a="logoHapus">' + ic('delete') + ' Hapus logo</button>' : '') + '<span class="kecil muted">Disarankan PNG transparan. Dikecilkan otomatis (maks 400 px) dengan transparansi tetap terjaga. Logo tampil di sidebar, nota, struk, dan slip.</span></div></div></div>';
-    h += '<div class="kartu biru"><h3>Isi nota</h3><div class="form-grid" style="margin-top:10px">' + NOTA_KUNCI.map(function (k) {
+    h += '<div class="kartu biru"><h3>Isi nota</h3><div class="form-grid tunggal-hp" style="margin-top:10px">' + NOTA_KUNCI.map(function (k) {
       return '<div class="isian ' + (k[2] === 'a' || k[0] === 'NAMA_USAHA' ? 'lebar' : '') + '"><label>' + k[1] + '</label>' + (k[2] === 'a' ? '<textarea class="inp" rows="2" data-in="notaIn" data-k="' + k[0] + '">' + esc(draftNota[k[0]]) + '</textarea>' : '<input class="inp" data-in="notaIn" data-k="' + k[0] + '" value="' + esc(draftNota[k[0]]) + '">') + '</div>';
     }).join('') +
       '<div class="isian"><label>Warna aksen</label><div class="fleks"><input type="color" value="' + esc(draftNota.WARNA_AKSEN) + '" data-in="notaIn" data-k="WARNA_AKSEN" style="width:56px;height:48px;border:0;background:none;padding:0"><span class="kecil muted" id="hexAksen">' + esc(draftNota.WARNA_AKSEN) + '</span></div></div>' +
@@ -92,7 +93,7 @@
     if (MK.izin('pengaturan', 'penuh')) h += '<div class="kartu biru" style="margin-top:12px"><h3>Printer bawaan toko</h3><div class="form-grid" style="margin-top:10px">' + pilihPrinter('pt', { lebar: Number(toko.lebar) || 58, rangkap: Number(toko.rangkap) || 1, hemat: !!toko.hemat, metode: toko.metode || 'auto' }) + '<button class="btn lebar" data-a="printerToko">' + ic('save') + ' Simpan bawaan toko</button></div></div>';
     if (MK.izin('pengaturan')) {
       h += '<section class="bagian"><h3>Template struk</h3><div class="chips" style="margin:8px 0 10px">' + Object.keys(tp).map(function (k) { return '<button class="chip ' + (ED.id === k ? 'aktif' : '') + '" data-a="edPilih" data-id="' + k + '">' + esc(tp[k].nama) + '</button>'; }).join('') + '</div>' +
-        '<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start"><div class="tumpuk"><textarea class="inp" id="edIsi" rows="22" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.5" data-in="edIn"' + (MK.izin('pengaturan', 'penuh') ? '' : ' readonly') + '>' + esc(ED.isi) + '</textarea>' +
+        '<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));align-items:start"><div class="tumpuk"><textarea class="inp" id="edIsi" rows="22" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.5" data-in="edIn"' + (MK.izin('pengaturan', 'penuh') ? '' : ' readonly') + '>' + esc(ED.isi) + '</textarea>' +
         (MK.izin('pengaturan', 'penuh') ? '<div class="baris-btn"><button class="btn" data-a="edSimpan">' + ic('save') + ' Simpan (v' + ((tp[ED.id] || {}).versi || 1) + ' → baru)</button><button class="btn lunak" data-a="edRiwayat">' + ic('history') + ' Riwayat</button><button class="btn lunak" data-a="edReset">' + ic('restart_alt') + ' Bawaan</button></div>' : '') +
         '<details class="kartu" style="box-shadow:none"><summary style="cursor:pointer;font-weight:600">Panduan direktif & variabel</summary><div class="kecil" style="margin-top:8px;line-height:1.7"><b>[C] [L] [R]</b> rata tengah/kiri/kanan · <b>[B]</b> tebal · <b>[2]</b> besar · <b>[H]</b> tinggi ganda · <b>[LR]</b>kiri||kanan · <b>[-] [=]</b> garis · <b>[BOX]</b> teks putih latar hitam · <b>[QR]</b> QR verifikasi · <b>[BAR]</b>teks barcode · <b>[LOGO]</b> · <b>[FEED]</b> · <b>[CUT]</b> · <b>//</b> komentar<br>' +
         'Variabel: {{TOKO_NAMA}} {{TOKO_TAGLINE}} {{TOKO_ALAMAT}} {{TOKO_WA}} {{JUDUL}} {{NOTA}} {{TANGGAL|tgl}} {{DEADLINE|tgl}} {{KASIR}} {{PELANGGAN}} {{PELANGGAN_HP}} {{PELANGGAN_ALAMAT}} {{TOTAL_QTY}} {{SUBTOTAL|rp}} {{DISKON|kosong0|rp}} {{TOTAL|rp}} {{DIBAYAR|rp}} {{SISA|rp}} {{STATUS_BAYAR}} {{REKENING}} {{PENUTUP}} {{CATATAN}}<br>' +
@@ -133,11 +134,11 @@
   };
 
   /* ---------- Operasional ---------- */
-  var OPS = [['PREFIX_PESANAN', 'Awalan nomor pesanan', 'mis. MK → MK-2611-0001'], ['PREFIX_BATCH', 'Awalan nomor batch', 'mis. B → B-2611-001'], ['STOK_MIN_DEFAULT', 'Stok minimum bawaan SKU baru', 'Batas "menipis" untuk SKU baru'], ['DP_BAWAAN', 'DP bawaan (%)', '30, 50, atau 100'],
+  var OPS = [['PREFIX_PESANAN', 'Awalan nomor pesanan', 'mis. MK → MK-2611-0001'], ['PREFIX_BATCH', 'Awalan nomor batch', 'mis. B → B-2611-001'], ['STOK_MIN_DEFAULT', 'Stok minimum bawaan SKU baru', 'Batas "menipis" untuk SKU baru'], ['DP_BAWAAN', 'DP bawaan (%)', 'Angka 0 sampai 100. 0 = tanpa DP'],
     ['HARI_ANALISIS', 'Rentang analisis restock (hari)', '30 hari disarankan'], ['TARGET_HARI_STOK', 'Target persediaan (hari penjualan)', 'Dasar rekomendasi restock'], ['SESI_JAM', 'Lama sesi login (jam)', 'Setelah itu masuk lagi dengan PIN'],
     ['METODE_BAYAR', 'Metode pembayaran', 'Pisahkan dengan koma'], ['KATEGORI_MASUK_TAMBAHAN', 'Kategori pemasukan tambahan', 'Pisahkan dengan koma'], ['KATEGORI_KELUAR_TAMBAHAN', 'Kategori pengeluaran tambahan', 'Pisahkan dengan koma']];
   function tOperasional() {
-    isi('<form class="kartu biru form-grid" data-form="opsSimpan">' + OPS.map(function (o) { return '<div class="isian ' + (/KATEGORI|METODE/.test(o[0]) ? 'lebar' : '') + '"><label>' + o[1] + '</label><input class="inp" name="' + o[0] + '" value="' + esc(MK.set(o[0], '')) + '"><span class="bantu">' + o[2] + '</span></div>'; }).join('') + '<button class="btn lebar" type="submit">' + ic('save') + ' Simpan</button></form>');
+    isi('<form class="kartu biru form-grid tunggal-hp" data-form="opsSimpan">' + OPS.map(function (o) { return '<div class="isian ' + (/KATEGORI|METODE/.test(o[0]) ? 'lebar' : '') + '"><label>' + o[1] + '</label><input class="inp" name="' + o[0] + '"' + (o[0] === 'DP_BAWAAN' ? ' inputmode="numeric"' : '') + ' value="' + esc(MK.set(o[0], '')) + '"><span class="bantu">' + o[2] + '</span></div>'; }).join('') + '<button class="btn lebar" type="submit">' + ic('save') + ' Simpan</button></form>');
   }
   MK.a.opsSimpan = function (f) { MK.sibuk($('button', f), MK.api('pengaturan.simpan', { nilai: MK.bacaForm(f) })).then(setelahSimpan); };
 
@@ -190,8 +191,8 @@
   function gambarPeran() {
     var peran = Object.keys(PR.matriks), ubah = MK.izin('pengaturan', 'penuh');
     isi('<p class="muted kecil">tidak = menu disembunyikan · lihat = hanya baca · usul = mengajukan, menunggu Pemilik · penuh = bebas mengubah. Pemeriksaan izin dilakukan di server.</p>' +
-      '<div class="kartu" style="margin-top:12px;padding:4px"><div class="tabel-wrap"><table class="tabel"><thead><tr><th>Fitur</th>' + peran.map(function (p) { return '<th>' + esc(p) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      PR.fitur.map(function (f) { return '<tr><td>' + esc(LABEL_FITUR[f] || f) + '</td>' + peran.map(function (p) { var v = PR.matriks[p][f]; return '<td>' + (p === 'Pemilik' || !ubah ? '<span class="status ' + (v === 'penuh' ? 'ok' : v === 'tidak' ? 'abu' : 'info') + '">' + v + '</span>' : '<select class="inp" style="min-height:38px;padding:4px 30px 4px 8px;font-size:13px" data-ch="prSel" data-p="' + esc(p) + '" data-f="' + f + '">' + PR.level.map(function (l) { return '<option' + (l === v ? ' selected' : '') + '>' + l + '</option>'; }).join('') + '</select>') + '</td>'; }).join('') + '</tr>'; }).join('') +
+      '<div class="kartu" style="margin-top:12px;padding:4px"><div class="tabel-wrap"><table class="tabel izin lengket"><thead><tr><th>Fitur</th>' + peran.map(function (p) { return '<th' + (p === 'Pemilik' ? ' class="hp-sembunyi"' : '') + '>' + esc(p) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      PR.fitur.map(function (f) { return '<tr><td>' + esc(LABEL_FITUR[f] || f) + '</td>' + peran.map(function (p) { var v = PR.matriks[p][f]; return '<td' + (p === 'Pemilik' ? ' class="hp-sembunyi"' : '') + '>' + (p === 'Pemilik' || !ubah ? '<span class="status ' + (v === 'penuh' ? 'ok' : v === 'tidak' ? 'abu' : 'info') + '">' + v + '</span>' : '<select class="inp" style="min-height:38px;padding:4px 30px 4px 8px;font-size:13px" aria-label="' + esc((LABEL_FITUR[f] || f) + ' untuk ' + p) + '" data-ch="prSel" data-p="' + esc(p) + '" data-f="' + f + '">' + PR.level.map(function (l) { return '<option' + (l === v ? ' selected' : '') + '>' + l + '</option>'; }).join('') + '</select>') + '</td>'; }).join('') + '</tr>'; }).join('') +
       '</tbody></table></div></div>' + (ubah ? '<div class="baris-btn" style="margin-top:12px"><button class="btn lunak" data-a="prTambah">' + ic('add') + ' Peran baru</button><button class="btn" data-a="prSimpan">' + ic('save') + ' Simpan izin</button></div>' : ''));
   }
   MK.a.prSel = function (el) { PR.matriks[el.getAttribute('data-p')][el.getAttribute('data-f')] = el.value; };
@@ -211,8 +212,8 @@
   function tWarna() {
     WN = {};
     var w = (S.master || {}).warna || [];
-    isi('<p class="muted kecil">Nomor warna tetap ("01"–"50"). Ubah nama, kode warna, dan status aktif. Warna nonaktif disembunyikan dari pesanan & stok (data lama tetap).</p><div class="kartu" style="margin-top:12px;padding:4px"><div class="tabel-wrap"><table class="tabel"><thead><tr><th>No</th><th>Warna</th><th>Nama</th><th>Aktif</th></tr></thead><tbody>' +
-      w.map(function (x) { return '<tr><td class="tebal">' + x[0] + '</td><td><input type="color" value="' + esc(x[2]) + '" data-ch="wnUbah" data-no="' + x[0] + '" data-k="hex" style="width:44px;height:36px;border:0;background:none;padding:0"></td><td><input class="inp" style="min-height:40px" value="' + esc(x[1]) + '" data-ch="wnUbah" data-no="' + x[0] + '" data-k="nama"></td><td><span class="saklar"><input type="checkbox"' + (x[3] ? ' checked' : '') + ' data-ch="wnUbah" data-no="' + x[0] + '" data-k="aktif"><span></span></span></td></tr>'; }).join('') +
+    isi('<p class="muted kecil">Nomor warna tetap ("01"–"50"). Ubah nama, kode warna, dan status aktif. Warna nonaktif disembunyikan dari pesanan & stok (data lama tetap).</p><div class="kartu" style="margin-top:12px;padding:4px"><div class="tabel-wrap"><table class="tabel warna"><thead><tr><th>No</th><th>Warna</th><th>Nama</th><th>Aktif</th></tr></thead><tbody>' +
+      w.map(function (x) { return '<tr><td class="tebal">' + x[0] + '</td><td><input type="color" value="' + esc(x[2]) + '" data-ch="wnUbah" data-no="' + x[0] + '" data-k="hex" style="width:44px;height:36px;border:0;background:none;padding:0"></td><td><input class="inp" size="8" style="min-height:40px" value="' + esc(x[1]) + '" data-ch="wnUbah" data-no="' + x[0] + '" data-k="nama"></td><td><span class="saklar"><input type="checkbox"' + (x[3] ? ' checked' : '') + ' data-ch="wnUbah" data-no="' + x[0] + '" data-k="aktif"><span></span></span></td></tr>'; }).join('') +
       '</tbody></table></div></div><div class="ringkas-bawah"><button class="btn" data-a="wnSimpan">' + ic('save') + ' Simpan warna</button></div>');
   }
   MK.a.wnUbah = function (el) { var no = el.getAttribute('data-no'), w = MK.warna(no); WN[no] = WN[no] || { no: no, nama: w.nama, hex: w.hex, aktif: w.aktif }; WN[no][el.getAttribute('data-k')] = el.type === 'checkbox' ? el.checked : el.value; };
@@ -235,19 +236,22 @@
     var j = MK.jenis(HG.kode);
     if (j && j.a) {
       h += '<section class="bagian" id="tabelHarga"><div class="bagian-h"><h3>Harga, HPP & stok min · ' + esc(j.n) + '</h3><select class="inp" style="width:auto" data-ch="hgJenis">' + MK.pilihJenisHTML(HG.kode) + '</select></div>' +
-        '<div class="kartu" style="padding:4px"><div class="tabel-wrap"><table class="tabel"><thead><tr><th>Ukuran</th><th>Harga jual</th>' + (keu ? '<th>HPP</th>' : '') + '<th>Stok min</th></tr></thead><tbody>' +
-        '<tr style="background:var(--surface)"><td class="kecil tebal">Isi semua</td><td><div class="inp-rp"><input class="inp" inputmode="numeric" data-rp data-semua="h" placeholder="—"></div></td>' + (keu ? '<td><div class="inp-rp"><input class="inp" inputmode="numeric" data-rp data-semua="p" placeholder="—"></div></td>' : '') + '<td><input class="inp" inputmode="numeric" data-semua="m" placeholder="—"></td></tr>' +
-        j.u.map(function (u) { return '<tr><td class="tebal">' + esc(u) + '</td><td><div class="inp-rp"><input class="inp" inputmode="numeric" data-rp data-u="' + esc(u) + '" data-f="h" value="' + MK.ang(j.h[u] || 0) + '"></div></td>' + (keu ? '<td><div class="inp-rp"><input class="inp" inputmode="numeric" data-rp data-u="' + esc(u) + '" data-f="p" value="' + MK.ang(j.p[u] || 0) + '"></div></td>' : '') + '<td><input class="inp" inputmode="numeric" data-u="' + esc(u) + '" data-f="m" value="' + (j.m[u] || 0) + '"></td></tr>'; }).join('') +
-        '</tbody></table></div></div><p class="kecil muted" style="margin-top:6px">Harga berlaku untuk semua warna. Ukuran besar (2XL+) dan lengan panjang biasanya lebih mahal.</p><div class="baris-btn" style="margin-top:10px"><button class="btn" data-a="hgSimpan">' + ic('save') + ' Simpan per ukuran</button><button class="btn lunak" data-a="hgPerSku">' + ic('grid_on') + ' Atur per SKU (warna tertentu)</button></div></section>';
+        '<div class="kartu" style="padding:4px"><div class="tabel-wrap"><table class="tabel harga"><thead><tr><th>Ukuran</th><th>Harga jual</th>' + (keu ? '<th>HPP</th>' : '') + '<th>Stok min</th></tr></thead><tbody>' +
+        '<tr style="background:var(--surface)"><td class="kecil tebal">Isi semua</td><td><div class="inp-rp"><input class="inp" size="6" inputmode="numeric" data-rp data-semua="h" placeholder="—"></div></td>' + (keu ? '<td><div class="inp-rp"><input class="inp" size="6" inputmode="numeric" data-rp data-semua="p" placeholder="—"></div></td>' : '') + '<td><input class="inp" size="3" inputmode="numeric" data-semua="m" placeholder="—"></td></tr>' +
+        j.u.map(function (u) { return '<tr><td class="tebal">' + esc(u) + '</td><td><div class="inp-rp"><input class="inp" size="6" inputmode="numeric" data-rp data-u="' + esc(u) + '" data-f="h" value="' + MK.ang(j.h[u] || 0) + '"></div></td>' + (keu ? '<td><div class="inp-rp"><input class="inp" size="6" inputmode="numeric" data-rp data-u="' + esc(u) + '" data-f="p" value="' + MK.ang(j.p[u] || 0) + '"></div></td>' : '') + '<td><input class="inp" size="3" inputmode="numeric" data-u="' + esc(u) + '" data-f="m" value="' + (j.m[u] || 0) + '"></td></tr>'; }).join('') +
+        '</tbody></table></div></div><p class="kecil muted" style="margin-top:6px">Angka yang Anda ubah berlaku untuk semua warna pada ukuran itu; yang tidak diubah tetap (termasuk harga khusus per warna).</p><div class="baris-btn" style="margin-top:10px"><button class="btn" data-a="hgSimpan">' + ic('save') + ' Simpan per ukuran</button><button class="btn lunak" data-a="hgPerSku">' + ic('grid_on') + ' Atur per SKU (warna tertentu)</button></div></section>';
     }
     isi(h);
-    $$('[data-semua]').forEach(function (inp) { inp.addEventListener('input', function () { var f = inp.getAttribute('data-semua'); $$('[data-f="' + f + '"]').forEach(function (x) { x.value = inp.value; }); }); });
+    /* tandai isian yang benar-benar diubah: hanya itu yang dikirim, agar harga khusus per warna & HPP rata-rata tidak tertimpa */
+    $$('#tabelHarga [data-u][data-f]').forEach(function (x) { x.addEventListener('input', function () { x.setAttribute('data-ubah', '1'); }); });
+    $$('[data-semua]').forEach(function (inp) { inp.addEventListener('input', function () { var f = inp.getAttribute('data-semua'); $$('#tabelHarga [data-f="' + f + '"]').forEach(function (x) { x.value = inp.value; if (inp.value.trim() === '') x.removeAttribute('data-ubah'); else x.setAttribute('data-ubah', '1'); }); }); });
   }
   MK.a.hgPilih = function (el) { HG.kode = el.getAttribute('data-k'); tHarga(); var t = $('#tabelHarga'); if (t) t.scrollIntoView({ behavior: 'smooth' }); };
   MK.a.hgJenis = function (el) { HG.kode = el.value; tHarga(); };
   MK.a.hgSimpan = function (el) {
-    var uk = {};
-    $$('[data-u][data-f]').forEach(function (i) { var u = i.getAttribute('data-u'); uk[u] = uk[u] || {}; uk[u][i.getAttribute('data-f')] = MK.angkaDari(i.value); });
+    var uk = {}, n = 0;
+    $$('#tabelHarga [data-u][data-f][data-ubah]').forEach(function (i) { if (i.value.trim() === '') return; var u = i.getAttribute('data-u'); uk[u] = uk[u] || {}; uk[u][i.getAttribute('data-f')] = MK.angkaDari(i.value); n++; });
+    if (!n) return MK.toast('Belum ada angka yang diubah.', 'info');
     MK.sibuk(el, MK.api('master.hargaSimpan', { kode: HG.kode, ukuran: uk })).then(function () { setelahSimpan().then(tHarga); });
   };
   MK.a.hgPerSku = function () {
@@ -273,7 +277,7 @@
     var uk = termasukInfo ? null : j.u;
     return new Promise(function (res) {
       var L = MK.lembar({
-        judul: judul, lebar: true, isi: (termasukInfo ? '<div class="form-grid"><div class="isian"><label>Nama jenis *</label><input class="inp" data-nm value="' + esc(j ? j.n : '') + '" placeholder="mis. Kaos Raglan"></div><div class="isian"><label>Kelompok</label><input class="inp" data-kl value="' + esc(j ? j.g : 'Kaos') + '" list="dlKel"><datalist id="dlKel">' + ((S.master || {}).jenis || []).map(function (x) { return x.g; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist></div>' +
+        judul: judul, lebar: true, isi: (termasukInfo ? '<div class="form-grid tunggal-hp"><div class="isian"><label>Nama jenis *</label><input class="inp" data-nm value="' + esc(j ? j.n : '') + '" placeholder="mis. Kaos Raglan"></div><div class="isian"><label>Kelompok</label><input class="inp" data-kl value="' + esc(j ? j.g : 'Kaos') + '" list="dlKel"><datalist id="dlKel">' + ((S.master || {}).jenis || []).map(function (x) { return x.g; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist></div>' +
           '<div class="isian lebar"><label>Ukuran (pisahkan koma)</label><input class="inp" data-uk value="' + esc(j ? j.u.join(', ') : 'S, M, L, XL, 2XL') + '"><span class="bantu">Boleh menambah ukuran bebas, mis. 6XL. Ukuran hanya bisa dihapus bila stoknya 0 dan tidak dipakai pesanan berjalan.</span></div></div>' : '') +
           '<div data-tab-h style="margin-top:12px"></div>',
         kaki: '<button class="btn lunak" data-tutup>Batal</button><button class="btn" data-ok>' + ic('save') + ' Simpan</button>', onTutup: function () { res(L._v || null); }
@@ -282,8 +286,8 @@
         var u = termasukInfo ? $('[data-uk]', L.el).value.split(',').map(function (x) { return x.trim().toUpperCase(); }).filter(String) : uk;
         if (termasukInfo && j && j.a) { $('[data-tab-h]', L.el).innerHTML = '<p class="kecil muted">Ukuran baru otomatis memakai harga tertinggi ukuran lama. Atur harga detail di tabel harga.</p>'; return; }
         if (termasukInfo && !$('[data-aktifkan]', L.el)) { /* jenis baru: opsi langsung aktif */ }
-        $('[data-tab-h]', L.el).innerHTML = (termasukInfo ? '<label class="cek"><input type="checkbox" data-aktifkan checked> Langsung aktifkan dengan harga di bawah</label>' : '') + '<div class="tabel-wrap"><table class="tabel"><thead><tr><th>Ukuran</th><th>Harga jual *</th>' + (keu ? '<th>HPP awal</th>' : '') + '<th>Stok min</th></tr></thead><tbody><tr style="background:var(--surface)"><td class="kecil tebal">Isi semua</td><td><div class="inp-rp"><input class="inp" data-rp data-isi="h" inputmode="numeric"></div></td>' + (keu ? '<td><div class="inp-rp"><input class="inp" data-rp data-isi="p" inputmode="numeric"></div></td>' : '') + '<td><input class="inp" data-isi="m" inputmode="numeric" value="' + esc(MK.set('STOK_MIN_DEFAULT', '5')) + '"></td></tr>' +
-          u.map(function (x) { return '<tr><td class="tebal">' + esc(x) + '</td><td><div class="inp-rp"><input class="inp" data-rp data-uu="' + esc(x) + '" data-f="h" inputmode="numeric"></div></td>' + (keu ? '<td><div class="inp-rp"><input class="inp" data-rp data-uu="' + esc(x) + '" data-f="p" inputmode="numeric"></div></td>' : '') + '<td><input class="inp" data-uu="' + esc(x) + '" data-f="m" inputmode="numeric" value="' + esc(MK.set('STOK_MIN_DEFAULT', '5')) + '"></td></tr>'; }).join('') + '</tbody></table></div>';
+        $('[data-tab-h]', L.el).innerHTML = (termasukInfo ? '<label class="cek"><input type="checkbox" data-aktifkan checked> Langsung aktifkan dengan harga di bawah</label>' : '') + '<div class="tabel-wrap"><table class="tabel harga"><thead><tr><th>Ukuran</th><th>Harga jual *</th>' + (keu ? '<th>HPP awal</th>' : '') + '<th>Stok min</th></tr></thead><tbody><tr style="background:var(--surface)"><td class="kecil tebal">Isi semua</td><td><div class="inp-rp"><input class="inp" size="6" data-rp data-isi="h" inputmode="numeric"></div></td>' + (keu ? '<td><div class="inp-rp"><input class="inp" size="6" data-rp data-isi="p" inputmode="numeric"></div></td>' : '') + '<td><input class="inp" size="3" data-isi="m" inputmode="numeric" value="' + esc(MK.set('STOK_MIN_DEFAULT', '5')) + '"></td></tr>' +
+          u.map(function (x) { return '<tr><td class="tebal">' + esc(x) + '</td><td><div class="inp-rp"><input class="inp" size="6" data-rp data-uu="' + esc(x) + '" data-f="h" inputmode="numeric"></div></td>' + (keu ? '<td><div class="inp-rp"><input class="inp" size="6" data-rp data-uu="' + esc(x) + '" data-f="p" inputmode="numeric"></div></td>' : '') + '<td><input class="inp" size="3" data-uu="' + esc(x) + '" data-f="m" inputmode="numeric" value="' + esc(MK.set('STOK_MIN_DEFAULT', '5')) + '"></td></tr>'; }).join('') + '</tbody></table></div>';
         MK.pasangRp(L.el);
         $$('[data-isi]', L.el).forEach(function (i) { i.addEventListener('input', function () { $$('[data-f="' + i.getAttribute('data-isi') + '"]', L.el).forEach(function (x) { x.value = i.value; }); }); });
       };
@@ -322,24 +326,59 @@
 
   /* ---------- Migrasi ---------- */
   function tMigrasi() {
-    isi('<div class="kartu biru"><h3>Impor dari spreadsheet lama</h3><p class="kecil muted" style="margin-top:4px">Spreadsheet lama hanya dibaca, tidak diubah. Kolom dicocokkan berdasarkan nama header (mis. sheet <b>Pelanggan</b>: Nama, No_HP/HP, Alamat; <b>Karyawan</b>; <b>Produk_SKU</b>: ID_SKU, Harga_Jual; <b>Stok_Awal</b>: ID_SKU, Fisik; serta Pesanan, Pembayaran, Kas_Jurnal, Utang, Kasbon dari versi lama). Aman dijalankan ulang (tidak menggandakan).</p>' +
+    isi('<div class="kartu biru"><h3>Impor dari spreadsheet lama</h3><p class="kecil muted" style="margin-top:4px">Spreadsheet lama hanya dibaca, tidak diubah. Kolom dicocokkan berdasarkan nama header (mis. sheet <b>Pelanggan</b>: Nama, No_HP/HP, Alamat; <b>Karyawan</b>; <b>Produk_SKU</b>: ID_SKU, Harga_Jual; <b>Stok_Awal</b>: ID_SKU, Fisik; serta Pesanan, Pembayaran, Kas_Jurnal, Utang, Kasbon dari versi lama). Migrasi pertama mengisi data; bila dijalankan ulang, hanya data baru yang ditambahkan dan data yang sudah ada tidak ditimpa.</p>' +
       '<div class="isian" style="margin-top:12px"><label>Tautan atau ID spreadsheet lama</label><input class="inp" id="mgSumber" placeholder="https://docs.google.com/spreadsheets/d/…"></div><div class="baris-btn" style="margin-top:10px"><button class="btn sek" data-a="mgPindai">' + ic('search') + ' Pindai (uji coba)</button><button class="btn" data-a="mgJalan">' + ic('play_arrow') + ' Jalankan migrasi</button></div></div><div id="mgHasil" style="margin-top:12px"></div>');
   }
   function hasilMigrasi(d, jalan) {
-    $('#mgHasil').innerHTML = '<div class="kartu"><h4>' + (jalan ? 'Hasil migrasi' : 'Hasil pindai (belum ditulis)') + ' · ' + esc(d.nama) + '</h4><div class="tabel-wrap" style="margin-top:8px"><table class="tabel"><tr><th>Sheet</th><th class="n">Baris sumber</th><th class="n">Tambah</th><th class="n">Perbarui</th><th class="n">Lewati</th></tr>' + d.hasil.map(function (h) { return '<tr><td>' + esc(h.sheet) + '</td><td class="n">' + h.sumber + '</td><td class="n ok-t">' + h.tambah + '</td><td class="n">' + h.ubah + '</td><td class="n muted">' + h.lewat + '</td></tr>'; }).join('') + '</table></div>' + (d.hasil.length ? '' : '<p class="muted">Tidak ada sheet yang dikenali.</p>') + '</div>';
+    var tahan = d.hasil.reduce(function (t, h) { return t + (h.tahan || 0); }, 0);
+    $('#mgHasil').innerHTML = '<div class="kartu"><h4>' + (jalan ? 'Hasil migrasi' : 'Hasil pindai (belum ditulis)') + ' · ' + esc(d.nama) + '</h4>' +
+      (d.ulang ? '<div class="banner" style="margin-top:8px">' + ic('info') + '<span class="tumbuh">Migrasi ulang: hanya data baru yang ditambahkan.' + (tahan ? ' <strong>' + tahan + ' baris</strong> berbeda dari spreadsheet lama dan sengaja tidak ditimpa (termasuk dalam kolom Lewati).' : '') + '</span></div>' : '') + '<div class="tabel-wrap" style="margin-top:8px"><table class="tabel"><tr><th>Sheet</th><th class="n">Baris sumber</th><th class="n">Tambah</th><th class="n">Perbarui</th><th class="n">Lewati</th></tr>' + d.hasil.map(function (h) { return '<tr><td>' + esc(h.sheet) + '</td><td class="n">' + h.sumber + '</td><td class="n ok-t">' + h.tambah + '</td><td class="n">' + h.ubah + '</td><td class="n muted">' + h.lewat + '</td></tr>'; }).join('') + '</table></div>' + (d.hasil.length ? '' : '<p class="muted">Tidak ada sheet yang dikenali.</p>') + '</div>';
   }
   MK.a.mgPindai = function (el) { var s = $('#mgSumber').value.trim(); if (!s) return MK.toast('Tempel tautan spreadsheet lama.', 'warn'); MK.sibuk(el, MK.api('migrasi.pindai', { sumber: s })).then(function (d) { hasilMigrasi(d, false); }); };
   MK.a.mgJalan = function (el) {
     var s = $('#mgSumber').value.trim(); if (!s) return MK.toast('Tempel tautan spreadsheet lama.', 'warn');
-    MK.konfirmasi('Jalankan migrasi?', 'Data akan ditambahkan/diperbarui. Disarankan Backup sekarang terlebih dahulu.', { ok: 'Jalankan' }).then(function (y) { if (y) MK.sibuk(el, MK.api('migrasi.jalankan', { sumber: s })).then(function (d) { hasilMigrasi(d, true); setelahSimpan(); }); });
+    MK.konfirmasi('Jalankan migrasi?', 'Migrasi pertama menambah dan memperbarui data; migrasi ulang hanya menambah data baru. Disarankan Backup sekarang terlebih dahulu.', { ok: 'Jalankan' }).then(function (y) { if (y) MK.sibuk(el, MK.api('migrasi.jalankan', { sumber: s })).then(function (d) { hasilMigrasi(d, true); setelahSimpan(); }); });
   };
 
   /* ---------- Sistem & reset data ---------- */
+  var SI = null;
+  function htmlNomorGanda(list) {
+    return '<section class="bagian"><div class="banner bad">' + ic('warning') + '<div class="tumbuh"><b>Nomor utang/kasbon ganda</b>Satu nomor dipakai lebih dari satu data, sehingga pembayarannya ditahan. Beri nomor baru pada salah satunya, lalu periksa angka “dibayar” keduanya.</div></div><div class="daftar" style="margin-top:8px">' +
+      list.map(function (g, i) {
+        return g.baris.map(function (b, k) {
+          return '<div class="baris" style="cursor:default;flex-wrap:wrap"><span class="tumbuh" style="min-width:180px"><span class="judul">' + esc(g.jenis) + ' ' + esc(g.id) + ' · ' + esc(b.nama) + '</span><br><span class="sub">' + MK.tgl(b.tgl) + ' · jumlah ' + MK.rp(b.jumlah) + ' · sisa ' + MK.rp(b.sisa) + '</span></span>' + (MK.pemilik() ? '<button class="btn kecil" data-a="sysNomorBaru" data-i="' + i + '" data-k="' + k + '">Beri nomor baru</button>' : '') + '</div>';
+        }).join('');
+      }).join('') + '</div></section>';
+  }
+  function htmlTagihanBeda(list) {
+    return '<section class="bagian"><div class="banner warn">' + ic('rule') + '<div class="tumbuh"><b>' + list.length + ' tagihan belum sejalan dengan riwayat bayar</b>Riwayat pembayarannya lebih besar daripada angka “sudah dibayar”, biasanya peninggalan impor versi lama. Periksa tiap nota sebelum menyamakan.</div></div><div class="daftar" style="margin-top:8px">' +
+      list.slice(0, 50).map(function (t, i) {
+        return '<div class="baris" style="cursor:default;flex-wrap:wrap"><span class="tumbuh" style="min-width:180px"><a class="judul" href="#/pesanan/' + encodeURIComponent(t.no) + '">' + esc(t.no) + ' · ' + esc(t.nama) + '</a><br><span class="sub">total ' + MK.rp(t.total) + ' · tercatat dibayar ' + MK.rp(t.dibayar) + ' · riwayat ' + MK.rp(t.riwayat) + '</span></span><button class="btn kecil" data-a="sysCocok" data-i="' + i + '">Periksa</button></div>';
+      }).join('') + '</div>' + (list.length > 50 ? '<p class="kecil muted">' + (list.length - 50) + ' nota lain muncul setelah yang di atas diselesaikan.</p>' : '') + '</section>';
+  }
+  MK.a.sysNomorBaru = function (el) {
+    var g = SI.nomorGanda[+el.getAttribute('data-i')], k = +el.getAttribute('data-k'), b = g.baris[k];
+    MK.konfirmasi('Beri nomor baru?', g.jenis + ' milik ' + b.nama + ' (sisa ' + MK.rp(b.sisa) + ') akan memakai nomor baru. Data lain tetap memakai ' + g.id + '.', { ok: 'Beri nomor baru' }).then(function (y) {
+      if (y) MK.sibuk(el, MK.api('sistem.nomorBaru', { jenis: g.jenis, id: g.id, urutan: k, nama: b.nama, sisa: b.sisa })).then(function () { MK.segarNanti(); MK.render(true); });
+    });
+  };
+  MK.a.sysCocok = function (el) {
+    var t = SI.tagihanBeda[+el.getAttribute('data-i')];
+    var rincian = t.rincian.map(function (r) { return '• ' + MK.tgl(r.tgl) + ' ' + r.jenis + ' ' + MK.rp(r.jumlah); }).join('\n');
+    MK.konfirmasi('Samakan ' + t.no + ' dengan riwayat?', 'Riwayat pembayaran:\n' + rincian + '\n\nSudah dibayar: ' + MK.rp(t.dibayar) + ' → ' + MK.rp(t.riwayat) + '\nSisa menjadi: ' + MK.rp(Math.max(0, t.total - t.riwayat)) + '\n\nLanjutkan hanya bila semua pembayaran di atas memang diterima. Jurnal kas tidak diubah.', { ok: 'Samakan' }).then(function (y) {
+      if (y) MK.sibuk(el, MK.api('sistem.cocokkanBayar', { no: t.no, riwayat: t.riwayat })).then(function () { MK.segarNanti(); MK.render(true); });
+    });
+  };
   function tSistem(ctx) {
     MK.api('sistem.info', {}).then(function (d) {
       if (!MK.masihDi(ctx)) return;
       var pakai = Math.round(d.perkiraanSel / d.batasSel * 1000) / 10;
-      var h = '<div class="grid3"><div class="kpi"><small>Versi aplikasi</small><b>v' + esc(MK.versi) + ' / server v' + esc(d.versi) + '</b></div><div class="kpi"><small>Kapasitas spreadsheet</small><b>' + pakai + '%</b><span class="ket muted">±' + MK.ang(d.perkiraanSel) + ' dari 10 juta sel</span></div><div class="kpi"><small>Backup terakhir</small><b style="font-size:15px">' + (d.backupTerakhir ? MK.tglJam(d.backupTerakhir.waktu) : 'belum ada') + '</b><span class="ket ' + (d.trigger ? 'ok-t' : 'bad-t') + '">' + (d.trigger ? 'Trigger harian aktif' : 'Trigger belum aktif') + '</span></div></div>';
+      var h = '<div class="grid3"><div class="kpi"><small>Versi aplikasi</small><b style="white-space:normal;font-size:16px">v' + esc(MK.versi) + ' · server v' + esc(d.versi) + '</b></div><div class="kpi"><small>Kapasitas spreadsheet</small><b>' + pakai + '%</b><span class="ket muted">±' + MK.ang(d.perkiraanSel) + ' dari 10 juta sel</span></div><div class="kpi"><small>Backup terakhir</small><b style="font-size:15px">' + (d.backupTerakhir ? MK.tglJam(d.backupTerakhir.waktu) : 'belum ada') + '</b><span class="ket ' + (d.trigger ? 'ok-t' : 'bad-t') + '">' + (d.trigger ? 'Trigger harian aktif' : 'Trigger belum aktif') + '</span></div></div>';
+      if ((d.idGanda || []).length) h += '<div class="banner bad" style="margin-top:12px">' + ic('warning') + '<div class="tumbuh"><b>ID ganda ditemukan</b> (peninggalan reset di versi lama). Satu ID dipakai lebih dari satu orang, sehingga transaksinya bisa tampil atas nama yang salah. Perbaiki di spreadsheet sesuai panduan update.<ul style="margin:6px 0 0;padding-left:18px">' +
+        d.idGanda.map(function (g) { return '<li>' + esc(g.jenis) + ' <strong>' + esc(g.id) + '</strong>: ' + g.nama.map(esc).join(' dan ') + (g.terkait.length ? ' · terkait: ' + g.terkait.map(esc).join(', ') : '') + '</li>'; }).join('') + '</ul></div></div>';
+      SI = d;
+      if ((d.nomorGanda || []).length) h += htmlNomorGanda(d.nomorGanda);
+      if ((d.tagihanBeda || []).length) h += htmlTagihanBeda(d.tagihanBeda);
       if (d.spreadsheet) h += '<div class="baris-btn" style="margin-top:12px"><a class="btn kecil lunak" href="' + esc(d.spreadsheet) + '" target="_blank" rel="noopener">' + ic('table_view') + ' Buka spreadsheet</a><a class="btn kecil lunak" href="' + esc(d.folder) + '" target="_blank" rel="noopener">' + ic('folder') + ' Buka folder Drive</a></div>';
       h += '<section class="bagian"><div class="grid2"><button class="btn lunak" data-a="rekonsiliasi">' + ic('rule') + ' Rekonsiliasi stok</button><button class="btn lunak" data-a="sysSinkron">' + ic('sync') + ' Sinkron & bersihkan cache</button></div></section>';
       h += '<section class="bagian"><details class="kartu"><summary style="cursor:pointer;font-weight:600">Jumlah baris per sheet</summary><div class="tabel-wrap" style="margin-top:8px"><table class="tabel">' + Object.keys(d.baris).map(function (k) { return '<tr><td>' + esc(k) + '</td><td class="n">' + MK.ang(d.baris[k]) + '</td></tr>'; }).join('') + '</table></div></details></section>';
@@ -375,7 +414,7 @@
   var LG = { q: '', modul: '', hal: 1 };
   function tLog(ctx) {
     var MOD = ['', 'Auth', 'Pesanan', 'Pembayaran', 'Stok', 'Produksi', 'Keuangan', 'Penggajian', 'Master', 'Pengaturan', 'Pengguna', 'Persetujuan', 'Laporan', 'Sistem', 'Pelanggan'];
-    isi('<div class="form-grid"><div class="isian"><label class="cari">' + ic('search') + '<input placeholder="Cari pengguna, aksi, referensi" data-ch="lgQ" value="' + esc(LG.q) + '"></label></div><div class="isian"><select class="inp" data-ch="lgMod">' + MOD.map(function (m) { return '<option value="' + m + '"' + (LG.modul === m ? ' selected' : '') + '>' + (m || 'Semua modul') + '</option>'; }).join('') + '</select></div></div><div id="lgIsi" style="margin-top:12px">' + MK.skeleton(4) + '</div>');
+    isi('<div class="form-grid tunggal-hp"><div class="isian"><label class="cari">' + ic('search') + '<input placeholder="Cari pengguna, aksi, referensi" data-ch="lgQ" value="' + esc(LG.q) + '"></label></div><div class="isian"><select class="inp" data-ch="lgMod">' + MOD.map(function (m) { return '<option value="' + m + '"' + (LG.modul === m ? ' selected' : '') + '>' + (m || 'Semua modul') + '</option>'; }).join('') + '</select></div></div><div id="lgIsi" style="margin-top:12px">' + MK.skeleton(4) + '</div>');
     MK.api('log.daftar', { q: LG.q, modul: LG.modul, hal: LG.hal }).then(function (d) {
       if (!MK.masihDi(ctx)) return;
       LG.data = d;
